@@ -7,14 +7,24 @@
     <script>
       (function () {
         var newOrigin = "https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev";
-        if (location.hostname.indexOf("github.io") !== -1) {
-          location.replace(newOrigin + location.pathname + location.search + location.hash);
-          return;
+        var oldHost = "mlp-trafficsignal.github.io";
+        var oldPrefix = "/MLP-traffic_signal_site";
+        var pagePath = location.pathname;
+        var isOldSite = location.hostname === oldHost;
+        if (isOldSite) {
+          if (pagePath === oldPrefix) {
+            pagePath = "/";
+          } else if (pagePath.indexOf(oldPrefix + "/") === 0) {
+            pagePath = pagePath.slice(oldPrefix.length);
+          }
         }
         var canonical = document.createElement("link");
         canonical.rel = "canonical";
-        canonical.href = newOrigin + location.pathname;
+        canonical.href = newOrigin + (isOldSite ? pagePath : location.pathname);
         document.head.appendChild(canonical);
+        if (isOldSite) {
+          location.replace(newOrigin + pagePath + location.search + location.hash);
+        }
       })();
     </script>
     <title>MLP Ch / 信号機</title>
