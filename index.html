@@ -27,6 +27,37 @@
         }
       })();
     </script>
+    <script>
+      (function () {
+        if (location.hash) return;
+        var guardActive = true;
+        var userActions = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"];
+        function releaseGuard() {
+          if (!guardActive) return;
+          guardActive = false;
+          window.removeEventListener("scroll", keepAtTop);
+          userActions.forEach(function (type) {
+            window.removeEventListener(type, releaseGuard, true);
+          });
+        }
+        function keepAtTop() {
+          if (!guardActive || location.hash) {
+            releaseGuard();
+            return;
+          }
+          if (window.scrollY !== 0) window.scrollTo(0, 0);
+        }
+        userActions.forEach(function (type) {
+          window.addEventListener(type, releaseGuard, { capture: true, passive: true });
+        });
+        window.addEventListener("scroll", keepAtTop, { passive: true });
+        window.addEventListener("load", keepAtTop, { once: true });
+        [0, 100, 400, 1000, 2000].forEach(function (delay) {
+          window.setTimeout(keepAtTop, delay);
+        });
+        window.setTimeout(releaseGuard, 3000);
+      })();
+    </script>
     <title>MLP Ch / 信号機</title>
     <link rel="stylesheet" href="styles.css?v=20261126-1" charset="utf-8">
   </head>
