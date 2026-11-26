@@ -753,6 +753,43 @@ time {
   color: var(--muted);
 }
 
+.site-ad {
+  width: min(100% - 32px, 970px);
+  margin: 32px auto 0;
+  padding: 0 0 8px;
+  text-align: center;
+}
+
+.site-ad-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.site-ad-frame {
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.site-ad-frame iframe,
+.site-ad-frame img,
+.site-ad-frame ins,
+.site-ad-frame div {
+  max-width: 100%;
+}
+
+.site-ad-frame iframe,
+.site-ad-frame img {
+  display: block;
+  margin-right: auto;
+  margin-left: auto;
+}
+
 .admin-layout {
   display: grid;
   grid-template-columns: minmax(280px, 0.85fr) minmax(340px, 1.15fr);
