@@ -2200,6 +2200,44 @@ time {
   gap: 8px;
 }
 
+.category-admin-list {
+  display: grid;
+  gap: 8px;
+}
+
+.category-admin-item {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(150px, 220px) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fbfcfa;
+}
+
+.category-admin-name,
+.category-parent-control {
+  display: grid;
+  gap: 3px;
+}
+
+.category-admin-name small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.category-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.category-admin-actions button {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
 .maker-admin-item {
   display: grid;
   gap: 3px;
@@ -2451,6 +2489,14 @@ time {
 .back-link { margin-top: 22px; }
 
 @media (max-width: 560px) {
+  .category-admin-item {
+    grid-template-columns: 1fr;
+  }
+
+  .category-admin-actions button {
+    flex: 1 1 auto;
+  }
+
   .sign-photo-chip { grid-template-columns: 1fr; }
   .sign-photo-chip img { max-width: 220px; }
   .sign-card-photo-item, .sign-type-image-row { grid-template-columns: 1fr; }
