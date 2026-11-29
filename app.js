@@ -452,6 +452,35 @@ function entryCard(entry) {
 function home() {
   const heroItems = topImages().length ? topImages() : data.heroImages;
   const settings = siteSettings();
+  const mapPositions = [
+    ["北海道", 1, 7], ["青森県", 2, 7], ["岩手県", 3, 7], ["宮城県", 4, 7], ["秋田県", 2, 6], ["山形県", 3, 6], ["福島県", 4, 6],
+    ["茨城県", 5, 7], ["栃木県", 5, 6], ["群馬県", 5, 5], ["埼玉県", 6, 6], ["千葉県", 6, 7], ["東京都", 7, 6], ["神奈川県", 7, 7],
+    ["新潟県", 4, 5], ["富山県", 5, 4], ["石川県", 5, 3], ["福井県", 6, 3], ["山梨県", 6, 2], ["長野県", 6, 5],
+    ["岐阜県", 6, 4], ["静岡県", 7, 5], ["愛知県", 7, 4], ["三重県", 8, 4],
+    ["滋賀県", 7, 3], ["京都府", 7, 2], ["大阪府", 8, 2], ["兵庫県", 7, 1], ["奈良県", 8, 3], ["和歌山県", 9, 3],
+    ["鳥取県", 8, 1], ["島根県", 9, 1], ["岡山県", 8, 5], ["広島県", 9, 2], ["山口県", 10, 2],
+    ["徳島県", 10, 4], ["香川県", 9, 4], ["愛媛県", 11, 3], ["高知県", 11, 4],
+    ["福岡県", 10, 1], ["佐賀県", 11, 1], ["長崎県", 12, 1], ["熊本県", 11, 2], ["大分県", 10, 3], ["宮崎県", 12, 2], ["鹿児島県", 12, 3], ["沖縄県", 13, 1]
+  ];
+  const registeredEntries = savedEntries().filter((entry) => data.prefectures.includes(entry.pref));
+  const entriesByPref = new Map(data.prefectures.map((pref) => [pref, registeredEntries.filter((entry) => entry.pref === pref)]));
+  const latestDate = registeredEntries.reduce((latest, entry) => {
+    const date = String(entry.updatedAt || "").slice(0, 10);
+    return date > latest ? date : latest;
+  }, "");
+  const latestPrefs = new Set(latestDate
+    ? registeredEntries.filter((entry) => String(entry.updatedAt || "").slice(0, 10) === latestDate).map((entry) => entry.pref)
+    : []);
+  const latestPrefText = latestPrefs.size ? Array.from(latestPrefs).join("・") : "まだありません";
+  const prefectureTiles = mapPositions.map(([pref, row, column]) => {
+    const entries = entriesByPref.get(pref) || [];
+    const active = entries.length > 0;
+    const isLatest = latestPrefs.has(pref);
+    const shortName = pref.replace(/[都道府県]$/, "");
+    const tile = `<span class="pref-map-tile${active ? " is-registered" : " is-empty"}${isLatest ? " is-latest" : ""}">${isLatest ? '<span class="pref-map-new">NEW</span>' : ""}<span class="pref-map-name">${shortName}</span></span>`;
+    const position = `--tile-row:${row};--tile-column:${column}`;
+    return active ? `<a class="pref-map-link" style="${position}" href="#pref/${encodeURIComponent(pref)}" aria-label="${pref}のページへ（${entries.length}件）">${tile}</a>` : `<span class="pref-map-link is-disabled" style="${position}" aria-label="${pref}：掲載準備中">${tile}</span>`;
+  }).join("");
   app.innerHTML = `
     <section class="hero">
       <div class="hero-copy">
@@ -471,6 +500,16 @@ function home() {
         <span>道路標識</span>
         <strong>標識コーナーは準備中</strong>
       </a>
+    </section>
+
+    <section class="section-block prefecture-map-section" aria-labelledby="prefecture-map-title">
+      <div class="section-heading">
+        <p class="eyebrow">47 Prefectures</p>
+        <h2 id="prefecture-map-title">都道府県から信号機を探す</h2>
+        <p>最新更新の都道府県：<strong>${escapeHtml(latestPrefText)}</strong>${latestDate ? `（${latestDate.replace(/-/g, ".")}）` : ""}</p>
+      </div>
+      <div class="prefecture-block-map" role="group" aria-label="47都道府県 ブロック日本地図">${prefectureTiles}</div>
+      <p class="prefecture-map-legend"><span class="legend-swatch is-registered"></span>掲載あり <span class="legend-swatch is-empty"></span>準備中 <span class="pref-map-new legend-new">NEW</span>最新更新</p>
     </section>
 
     <section class="section-block compact-section">
