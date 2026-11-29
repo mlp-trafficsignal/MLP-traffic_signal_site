@@ -676,7 +676,7 @@ function photoImage(photo) {
 
 function groupedPhotosByUsage(photos) {
   return photos.reduce((result, photo) => {
-    const usage = photo.usage || "用途未入力";
+    const usage = photo.usage || "";
     if (!result[usage]) result[usage] = [];
     result[usage].push(photo);
     return result;
@@ -712,7 +712,7 @@ function entryPage(id) {
       <div class="public-cover">${imageThumb(entry.coverImage, "entry-thumb tone-0")}</div>
       ${Object.entries(usageGroups).map(([usage, photos]) => `
         <section>
-          <h2>${usage}</h2>
+          ${usage ? `<h2>${escapeHtml(usage)}</h2>` : ""}
           <div class="detail-photo-grid">
             ${photos.map((photo) => `
               <figure>
