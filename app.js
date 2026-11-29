@@ -11,6 +11,7 @@ const signEntryStorageKey = "mlp_sign_entries";
 const signCategoryStorageKey = "mlp_sign_categories";
 const signTypeImagesStorageKey = "mlp_sign_type_images";
 const siteSettingsStorageKey = "mlp_signal_site_settings";
+const ogpManifestStorageKey = "mlp_ogp_manifest";
 let fileData = {};
 const fileDataSources = {
   [storageKey]: "data/entries.json",
@@ -23,7 +24,8 @@ const fileDataSources = {
   [signEntryStorageKey]: "data/sign-entries.json",
   [signCategoryStorageKey]: "data/sign-categories.json",
   [signTypeImagesStorageKey]: "data/sign-type-images.json",
-  [siteSettingsStorageKey]: "data/settings.json"
+  [siteSettingsStorageKey]: "data/settings.json",
+  [ogpManifestStorageKey]: "ogp-manifest.json"
 };
 
 const defaultSiteSettings = {
@@ -646,6 +648,7 @@ function prefPage(pref) {
       <h1>${pref}の信号機</h1>
       <p>${settings.prefPageLeadText}</p>
     </section>
+    ${signalBackToTop()}
 
     <section class="pickup-row">
       ${(pickups.length ? pickups : [1, 2, 3]).map((item, index) => {
@@ -706,6 +709,7 @@ function categoryPage(pref, cat) {
       <h1>${cat}</h1>
       <p>${settings.categoryPageLeadText}</p>
     </section>
+    ${signalBackToTop()}
     ${children.length && !isChild ? `<section class="section-block"><div class="section-heading"><h2>${cat}の分類</h2><p>分類を選んでください。</p></div><div class="category-buttons">${children.map((child) => {
       const childName = child.slice(cat.length + 3);
       return `<a href="#category/${encodeURIComponent(pref)}/${encodeURIComponent(child)}">${childName}</a>`;
@@ -784,6 +788,49 @@ function relatedSignalSection(title, entries) {
   `;
 }
 
+let signalArrowIconSequence = 0;
+
+function signalArrowIcon(direction, enabled = true) {
+  const gradientId = `signal-arrow-gradient-${signalArrowIconSequence++}`;
+  const fill = enabled ? `url(#${gradientId})` : "#3a3a3a";
+  const arrow = `<rect x="7" y="14" width="9" height="4" rx="1"/><polygon points="18,9 26,16 18,23"/>`;
+  return `<svg class="signal-arrow-lens${enabled ? " is-lit" : " is-off"}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <circle cx="16" cy="16" r="14.5" fill="#0a0a0a" stroke="#333333" stroke-width="1"/>
+    ${enabled ? `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10e898"/><stop offset="1" stop-color="#00d884"/></linearGradient></defs>` : ""}
+    <g fill="${fill}" transform="${direction === "left" ? "translate(32 0) scale(-1 1)" : ""}">${arrow}</g>
+  </svg>`;
+}
+
+function signalNavItem(label, direction, href, disabled = false, extraClass = "") {
+  const icon = signalArrowIcon(direction, !disabled);
+  if (disabled) return `<span class="signal-nav-item is-disabled ${extraClass}" aria-disabled="true">${icon}<span>${escapeHtml(label)}</span></span>`;
+  return `<a class="signal-nav-item ${extraClass}" href="${href}">${icon}<span>${escapeHtml(label)}</span></a>`;
+}
+
+function signalBackToTop() {
+  return `<nav class="signal-page-navigation signal-page-navigation-single" aria-label="ページ移動">${signalNavItem("トップへ戻る", "left", "#home")}</nav>`;
+}
+
+function signalDetailNavigation(entry, allEntries) {
+  const categories = entryCategories(entry);
+  const samePrefAndCategory = allEntries.filter((item) => item.pref === entry.pref && entryCategories(item).some((name) => categories.includes(name)));
+  const samePref = allEntries.filter((item) => item.pref === entry.pref);
+  const sameCategory = allEntries.filter((item) => entryCategories(item).some((name) => categories.includes(name)));
+  const pools = [samePrefAndCategory, samePref, sameCategory, allEntries];
+  const pool = pools.find((items) => items.length > 1) || [];
+  const currentIndex = pool.findIndex((item) => item.id === entry.id);
+  const previous = currentIndex >= 0 ? pool[(currentIndex - 1 + pool.length) % pool.length] : null;
+  const next = currentIndex >= 0 ? pool[(currentIndex + 1) % pool.length] : null;
+  const listHref = categories.length
+    ? `#category/${encodeURIComponent(entry.pref)}/${encodeURIComponent(categories[0])}`
+    : `#pref/${encodeURIComponent(entry.pref)}`;
+  return `<nav class="signal-page-navigation signal-entry-navigation" aria-label="信号機の前後移動">
+    ${signalNavItem("前の信号機", "left", previous ? `#entry/${encodeURIComponent(previous.id)}` : "", !previous)}
+    ${signalNavItem("一覧へ戻る", "left", listHref, false, "is-list-return")}
+    ${signalNavItem("次の信号機", "right", next ? `#entry/${encodeURIComponent(next.id)}` : "", !next)}
+  </nav>`;
+}
+
 function entryPage(id) {
   const entry = savedEntries().find((item) => item.id === id);
   if (!entry) {
@@ -845,6 +892,7 @@ function entryPage(id) {
         <p>${entry.body || "解説はまだありません。"}</p>
       </section>
     </article>
+    ${signalDetailNavigation(entry, savedEntries())}
     ${relatedSignalSection("同じ都道府県の別の信号機", samePref)}
     ${relatedSignalSection("同じカテゴリの別の信号機", sameCategory)}
   `;
@@ -947,7 +995,7 @@ function signCatalogCategory(className) {
       }).join("")}
     </section>
     ${entries.length ? `<section class="section-block"><div class="section-heading"><h2>掲載写真</h2><p>${entries.length}件</p></div><div class="card-grid">${entries.map(signCard).join("")}</div></section>` : ""}
-    <a class="back-link" href="#sign-catalog">図鑑の分類に戻る</a>
+    <nav class="signal-page-navigation signal-page-navigation-single" aria-label="ページ移動">${signalNavItem("図鑑の分類に戻る", "left", "#sign-catalog")}</nav>
   `;
   bindZoomableImages();
 }
@@ -955,7 +1003,7 @@ function signCatalogCategory(className) {
 function signEntryPage(id) {
   const entry = savedSignEntries().find((item) => item.id === id);
   if (!entry) {
-    app.innerHTML = `<section class="page-head"><h1>標識の紹介が見つかりません</h1><a href="#signs">道路標識一覧へ戻る</a></section>`;
+    app.innerHTML = `<section class="page-head"><h1>標識の紹介が見つかりません</h1>${signalNavItem("道路標識一覧へ戻る", "left", "#signs")}</section>`;
     return;
   }
   const categoryNames = entry.categories || (entry.category ? [entry.category] : []);
@@ -965,7 +1013,8 @@ function signEntryPage(id) {
       ${(entry.photos || []).length ? `<section><h2>写真</h2><div class="detail-photo-grid">${entry.photos.map((photo) => `<figure><img src="${photo.image}" alt=""><figcaption><strong>${photo.name || "写真"}</strong>${photo.caption ? `<span>${photo.caption}</span>` : ""}</figcaption></figure>`).join("")}</div></section>` : ""}
       <dl><div><dt>都道府県</dt><dd>${entry.prefecture || entry.pref || "未入力"}</dd></div><div><dt>法令上の種別・番号</dt><dd>${entry.legalClass ? `${entry.legalClass} / ${entry.legalNumber} ${entry.legalName || ""}` : "法定外・未選択"}</dd></div><div><dt>掲載分類</dt><dd>${categoryNames.join("、") || "未設定"}</dd></div><div><dt>地域</dt><dd>${entry.area || "未入力"}</dd></div><div><dt>メーカー</dt><dd>${entry.maker || "未入力"}</dd></div><div><dt>住所</dt><dd>${entry.address || "未入力"}</dd></div><div><dt>地図</dt><dd>${entry.map ? `<a href="${entry.map}" target="_blank" rel="noreferrer">地図を開く</a>` : "未入力"}</dd></div><div><dt>動画</dt><dd>${entry.video ? `<a href="${entry.video}" target="_blank" rel="noreferrer">動画を開く</a>` : "未入力"}</dd></div></dl>
       <section><h2>解説</h2><p>${entry.body || "解説はありません。"}</p></section>
-    </article>`;
+    </article>
+    <nav class="signal-page-navigation signal-page-navigation-single" aria-label="ページ移動">${signalNavItem("標識一覧へ戻る", "left", "#signs")}</nav>`;
   bindZoomableImages();
 }
 
@@ -1188,7 +1237,76 @@ function updateCanonicalUrl() {
   canonical.href = `${location.origin}${location.pathname}${query ? `?${query}` : ""}`;
 }
 
-function route() {
+function setMetaContent(selector, content) {
+  let element = document.querySelector(selector);
+  if (!element) {
+    element = document.createElement("meta");
+    const [attribute, value] = selector.match(/\[(property|name)="([^"]+)"\]/).slice(1);
+    element.setAttribute(attribute, value);
+    document.head.appendChild(element);
+  }
+  element.setAttribute("content", content);
+}
+
+function currentOgpRouteKey() {
+  if (location.hash.startsWith("#search/")) return `search:${decodeURIComponent(location.hash.slice("#search/".length))}`;
+  return canonicalRouteParams().toString();
+}
+
+function updateSocialMetadata() {
+  const manifest = readJson(ogpManifestStorageKey, {});
+  const routeKey = currentOgpRouteKey();
+  const page = manifest.pages?.[routeKey] || (routeKey ? {} : manifest.pages?.[""]) || {};
+  const heading = document.querySelector("#app h1")?.textContent.trim();
+  const description = document.querySelector("#app .page-head > p:not(.eyebrow)")?.textContent.trim();
+  const title = page.title || (heading ? `${heading} | ${siteSettings().siteTitle}` : siteSettings().siteTitle);
+  const summary = page.description || description || siteSettings().heroText;
+  const image = page.image || manifest.defaultImage || `${manifest.baseUrl || "https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/"}og-images/default.webp`;
+  const url = page.url || `${manifest.baseUrl || "https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/"}${location.pathname.replace(/^\//, "")}${location.search}`;
+  document.title = title;
+  setMetaContent('meta[property="og:site_name"]', "MLP Ch 信号機データベース");
+  setMetaContent('meta[property="og:type"]', page.type || (routeKey ? "article" : "website"));
+  setMetaContent('meta[property="og:title"]', title);
+  setMetaContent('meta[property="og:description"]', summary);
+  setMetaContent('meta[property="og:url"]', url);
+  setMetaContent('meta[property="og:image"]', image);
+  setMetaContent('meta[name="twitter:card"]', "summary_large_image");
+  setMetaContent('meta[name="twitter:title"]', title);
+  setMetaContent('meta[name="twitter:description"]', summary);
+  setMetaContent('meta[name="twitter:image"]', image);
+}
+
+function addPageShareControl() {
+  const manifest = readJson(ogpManifestStorageKey, {});
+  const page = manifest.pages?.[currentOgpRouteKey()];
+  if (!page?.url) return;
+  const container = document.querySelector("#app .page-head") || document.querySelector("#app .hero-copy");
+  if (!container) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "share-page-action";
+  button.textContent = "このページを共有";
+  button.addEventListener("click", async () => {
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: page.title, text: page.description, url: page.url });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(page.url);
+        button.textContent = "共有リンクをコピーしました";
+        window.setTimeout(() => { button.textContent = "このページを共有"; }, 2200);
+        return;
+      }
+      window.prompt("この共有リンクをコピーしてください", page.url);
+    } catch (error) {
+      if (error?.name !== "AbortError") window.prompt("この共有リンクをコピーしてください", page.url);
+    }
+  });
+  container.appendChild(button);
+}
+
+function renderRouteContent() {
   window.scrollTo(0, 0);
   applySiteSettings();
   updateCanonicalUrl();
@@ -1223,6 +1341,12 @@ function route() {
   if (parts[0] === "search") return searchPage(parts[1] || "", parts.slice(2));
   home();
   bindSearchForms();
+}
+
+function route() {
+  renderRouteContent();
+  updateSocialMetadata();
+  addPageShareControl();
 }
 
 window.addEventListener("hashchange", route);
