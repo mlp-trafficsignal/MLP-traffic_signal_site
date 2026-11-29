@@ -460,7 +460,7 @@ function home() {
     { pref: "富山県", region: "chubu", x: 300, y: 236, width: 40, height: 30 }, { pref: "石川県", region: "chubu", x: 270, y: 216, width: 30, height: 50 }, { pref: "福井県", region: "chubu", x: 230, y: 266, width: 70, height: 30 },
     { pref: "岐阜県", region: "chubu", x: 300, y: 266, width: 40, height: 80 }, { pref: "長野県", region: "chubu", type: "polygon", points: "340,266 380,266 380,346 360,346 360,376 340,376", cx: 360, cy: 315, bounds: [340, 266, 380, 376] },
     { pref: "山梨県", region: "chubu", x: 360, y: 346, width: 50, height: 30 }, { pref: "愛知県", region: "chubu", x: 300, y: 346, width: 40, height: 60 }, { pref: "静岡県", region: "chubu", x: 340, y: 376, width: 60, height: 30 },
-    { pref: "群馬県", region: "kanto", x: 380, y: 266, width: 40, height: 40 }, { pref: "栃木県", region: "kanto", x: 420, y: 266, width: 40, height: 40 }, { pref: "埼玉県", region: "kanto", x: 380, y: 306, width: 60, height: 40 }, { pref: "茨城県", region: "kanto", x: 440, y: 306, width: 50, height: 40 },
+    { pref: "群馬県", region: "kanto", x: 380, y: 266, width: 40, height: 40 }, { pref: "栃木県", region: "kanto", x: 420, y: 266, width: 40, height: 40 }, { pref: "埼玉県", region: "kanto", x: 380, y: 306, width: 80, height: 40 }, { pref: "茨城県", region: "kanto", x: 460, y: 266, width: 40, height: 80, cx: 480, cy: 306 },
     { pref: "東京都", region: "kanto", x: 410, y: 346, width: 50, height: 30 }, { pref: "神奈川県", region: "kanto", x: 400, y: 376, width: 60, height: 30 }, { pref: "千葉県", region: "kanto", x: 460, y: 346, width: 30, height: 60 },
     { pref: "兵庫県", region: "kinki", x: 180, y: 266, width: 30, height: 80 }, { pref: "京都府", region: "kinki", type: "polygon", points: "210,266 230,266 230,296 270,296 270,326 210,326", cx: 240, cy: 312, bounds: [210, 266, 270, 326] },
     { pref: "滋賀県", region: "kinki", x: 270, y: 296, width: 30, height: 30 }, { pref: "大阪府", region: "kinki", x: 210, y: 326, width: 30, height: 46 }, { pref: "奈良県", region: "kinki", x: 240, y: 326, width: 30, height: 46 },
@@ -491,7 +491,7 @@ function home() {
     const entries = entriesByPref.get(pref) || [];
     const active = entries.length > 0;
     const isLatest = latestPrefs.has(pref);
-    const shortName = pref.replace(/[都道府県]$/, "");
+    const shortName = pref === "北海道" ? pref : pref.replace(/[都道府県]$/, "");
     const fill = active ? regionColors[region] : "#e2e8f0";
     const textColor = active ? "#ffffff" : "#475569";
     const geometry = shape.type === "polygon"
