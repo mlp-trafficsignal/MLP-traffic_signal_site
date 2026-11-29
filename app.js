@@ -452,18 +452,30 @@ function entryCard(entry) {
 function home() {
   const heroItems = topImages().length ? topImages() : data.heroImages;
   const settings = siteSettings();
-  const mapPositions = [
-    { pref: "北海道", row: 1, column: 11, region: "hokkaido", shape: "hokkaido" },
-    { pref: "青森県", row: 3, column: 11, region: "tohoku" }, { pref: "秋田県", row: 4, column: 10, region: "tohoku" }, { pref: "岩手県", row: 4, column: 11, region: "tohoku" },
-    { pref: "山形県", row: 5, column: 10, region: "tohoku" }, { pref: "宮城県", row: 5, column: 11, region: "tohoku" }, { pref: "福島県", row: 6, column: 11, region: "tohoku" },
-    { pref: "新潟県", row: 4, column: 8, region: "chubu", shape: "niigata" }, { pref: "富山県", row: 6, column: 8, region: "chubu" }, { pref: "石川県", row: 6, column: 7, region: "chubu" }, { pref: "福井県", row: 7, column: 7, region: "chubu" },
-    { pref: "長野県", row: 7, column: 8, region: "chubu", shape: "nagano" }, { pref: "岐阜県", row: 7, column: 6, region: "chubu" }, { pref: "山梨県", row: 9, column: 9, region: "chubu" }, { pref: "静岡県", row: 10, column: 9, region: "chubu" }, { pref: "愛知県", row: 8, column: 7, region: "chubu" }, { pref: "三重県", row: 9, column: 7, region: "chubu" },
-    { pref: "茨城県", row: 6, column: 12, region: "kanto" }, { pref: "栃木県", row: 7, column: 11, region: "kanto" }, { pref: "群馬県", row: 7, column: 10, region: "kanto" }, { pref: "埼玉県", row: 8, column: 11, region: "kanto" }, { pref: "千葉県", row: 8, column: 12, region: "kanto" }, { pref: "東京都", row: 9, column: 11, region: "kanto" }, { pref: "神奈川県", row: 10, column: 11, region: "kanto" },
-    { pref: "滋賀県", row: 8, column: 6, region: "kinki" }, { pref: "京都府", row: 7, column: 4, region: "kinki", shape: "kyoto" }, { pref: "大阪府", row: 9, column: 5, region: "kinki" }, { pref: "兵庫県", row: 8, column: 3, region: "kinki" }, { pref: "奈良県", row: 9, column: 6, region: "kinki" }, { pref: "和歌山県", row: 10, column: 5, region: "kinki" },
-    { pref: "鳥取県", row: 8, column: 2, region: "chugoku" }, { pref: "島根県", row: 9, column: 1, region: "chugoku" }, { pref: "岡山県", row: 9, column: 3, region: "chugoku" }, { pref: "広島県", row: 10, column: 2, region: "chugoku" }, { pref: "山口県", row: 11, column: 1, region: "chugoku" },
-    { pref: "香川県", row: 11, column: 5, region: "shikoku" }, { pref: "徳島県", row: 11, column: 6, region: "shikoku" }, { pref: "愛媛県", row: 12, column: 4, region: "shikoku" }, { pref: "高知県", row: 13, column: 5, region: "shikoku" },
-    { pref: "福岡県", row: 10, column: 1, region: "kyushu" }, { pref: "佐賀県", row: 11, column: 0, region: "kyushu" }, { pref: "長崎県", row: 12, column: 0, region: "kyushu" }, { pref: "大分県", row: 11, column: 2, region: "kyushu" }, { pref: "熊本県", row: 12, column: 1, region: "kyushu" }, { pref: "宮崎県", row: 13, column: 1, region: "kyushu" }, { pref: "鹿児島県", row: 14, column: 1, region: "kyushu" }, { pref: "沖縄県", row: 15, column: 0, region: "okinawa" }
+  const mapShapes = [
+    { pref: "北海道", region: "hokkaido", type: "polygon", points: "400,0 520,0 520,80 380,80 380,60 400,60", cx: 460, cy: 40, bounds: [380, 0, 520, 80] },
+    { pref: "青森県", region: "tohoku", x: 420, y: 110, width: 80, height: 32 }, { pref: "秋田県", region: "tohoku", x: 420, y: 142, width: 40, height: 42 }, { pref: "岩手県", region: "tohoku", x: 460, y: 142, width: 40, height: 42 },
+    { pref: "山形県", region: "tohoku", x: 420, y: 184, width: 40, height: 42 }, { pref: "宮城県", region: "tohoku", x: 460, y: 184, width: 40, height: 42 }, { pref: "福島県", region: "tohoku", x: 420, y: 226, width: 80, height: 40 },
+    { pref: "新潟県", region: "chubu", type: "polygon", points: "400,216 420,216 420,266 340,266 340,236 400,236", cx: 380, cy: 252, bounds: [340, 216, 420, 266] },
+    { pref: "富山県", region: "chubu", x: 300, y: 236, width: 40, height: 30 }, { pref: "石川県", region: "chubu", x: 270, y: 216, width: 30, height: 50 }, { pref: "福井県", region: "chubu", x: 230, y: 266, width: 70, height: 30 },
+    { pref: "岐阜県", region: "chubu", x: 300, y: 266, width: 40, height: 80 }, { pref: "長野県", region: "chubu", type: "polygon", points: "340,266 380,266 380,346 360,346 360,376 340,376", cx: 360, cy: 315, bounds: [340, 266, 380, 376] },
+    { pref: "山梨県", region: "chubu", x: 360, y: 346, width: 50, height: 30 }, { pref: "愛知県", region: "chubu", x: 300, y: 346, width: 40, height: 60 }, { pref: "静岡県", region: "chubu", x: 340, y: 376, width: 60, height: 30 },
+    { pref: "群馬県", region: "kanto", x: 380, y: 266, width: 40, height: 40 }, { pref: "栃木県", region: "kanto", x: 420, y: 266, width: 40, height: 40 }, { pref: "埼玉県", region: "kanto", x: 380, y: 306, width: 60, height: 40 }, { pref: "茨城県", region: "kanto", x: 440, y: 306, width: 50, height: 40 },
+    { pref: "東京都", region: "kanto", x: 410, y: 346, width: 50, height: 30 }, { pref: "神奈川県", region: "kanto", x: 400, y: 376, width: 60, height: 30 }, { pref: "千葉県", region: "kanto", x: 460, y: 346, width: 30, height: 60 },
+    { pref: "兵庫県", region: "kinki", x: 180, y: 266, width: 30, height: 80 }, { pref: "京都府", region: "kinki", type: "polygon", points: "210,266 230,266 230,296 270,296 270,326 210,326", cx: 240, cy: 312, bounds: [210, 266, 270, 326] },
+    { pref: "滋賀県", region: "kinki", x: 270, y: 296, width: 30, height: 30 }, { pref: "大阪府", region: "kinki", x: 210, y: 326, width: 30, height: 46 }, { pref: "奈良県", region: "kinki", x: 240, y: 326, width: 30, height: 46 },
+    { pref: "三重県", region: "kinki", x: 270, y: 326, width: 30, height: 80 }, { pref: "和歌山県", region: "kinki", x: 210, y: 372, width: 60, height: 34 },
+    { pref: "山口県", region: "chugoku", x: 90, y: 266, width: 30, height: 80 }, { pref: "島根県", region: "chugoku", x: 120, y: 266, width: 30, height: 40 }, { pref: "広島県", region: "chugoku", x: 120, y: 306, width: 30, height: 40 },
+    { pref: "鳥取県", region: "chugoku", x: 150, y: 266, width: 30, height: 40 }, { pref: "岡山県", region: "chugoku", x: 150, y: 306, width: 30, height: 40 },
+    { pref: "愛媛県", region: "shikoku", x: 90, y: 358, width: 50, height: 24 }, { pref: "香川県", region: "shikoku", x: 140, y: 358, width: 50, height: 24 }, { pref: "高知県", region: "shikoku", x: 90, y: 382, width: 50, height: 24 }, { pref: "徳島県", region: "shikoku", x: 140, y: 382, width: 50, height: 24 },
+    { pref: "佐賀県", region: "kyushu", x: 0, y: 266, width: 40, height: 34 }, { pref: "長崎県", region: "kyushu", x: 0, y: 300, width: 40, height: 34 }, { pref: "福岡県", region: "kyushu", x: 40, y: 266, width: 40, height: 54 },
+    { pref: "熊本県", region: "kyushu", x: 0, y: 334, width: 40, height: 46 }, { pref: "大分県", region: "kyushu", x: 40, y: 320, width: 40, height: 30 }, { pref: "宮崎県", region: "kyushu", x: 40, y: 350, width: 40, height: 30 },
+    { pref: "鹿児島県", region: "kyushu", x: 0, y: 380, width: 70, height: 26 }, { pref: "沖縄県", region: "okinawa", x: 0, y: 420, width: 40, height: 30 }
   ];
+  const regionColors = {
+    hokkaido: "#1e50a2", tohoku: "#0095d9", chubu: "#82ae46", kanto: "#2e8b57", kinki: "#ee7800",
+    chugoku: "#c53d43", shikoku: "#e95295", kyushu: "#c53d43", okinawa: "#e95295"
+  };
   const registeredEntries = savedEntries().filter((entry) => data.prefectures.includes(entry.pref));
   const entriesByPref = new Map(data.prefectures.map((pref) => [pref, registeredEntries.filter((entry) => entry.pref === pref)]));
   const latestDate = registeredEntries.reduce((latest, entry) => {
@@ -474,17 +486,34 @@ function home() {
     ? registeredEntries.filter((entry) => String(entry.updatedAt || "").slice(0, 10) === latestDate).map((entry) => entry.pref)
     : []);
   const latestPrefText = latestPrefs.size ? Array.from(latestPrefs).join("・") : "まだありません";
-  const prefectureTiles = mapPositions.map(({ pref, row, column, region, shape }) => {
+  const prefectureTiles = mapShapes.map((shape) => {
+    const { pref, region } = shape;
     const entries = entriesByPref.get(pref) || [];
     const active = entries.length > 0;
     const isLatest = latestPrefs.has(pref);
     const shortName = pref.replace(/[都道府県]$/, "");
-    const tile = `<span class="pref-map-tile region-${region}${active ? " is-registered" : " is-empty"}${isLatest ? " is-latest" : ""}${shape ? ` shape-${shape}` : ""}">${isLatest ? '<span class="pref-map-new">NEW</span>' : ""}<span class="pref-map-name">${shortName}</span></span>`;
-    const rowSpan = shape ? 2 : 1;
-    const columnSpan = shape ? 2 : 1;
-    const position = `grid-row:${row} / span ${rowSpan};grid-column:${column + 1} / span ${columnSpan}`;
-    const shapeClass = shape ? ` shape-${shape}` : "";
-    return active ? `<a class="pref-map-link${shapeClass}" style="${position}" href="#pref/${encodeURIComponent(pref)}" aria-label="${pref}のページへ（${entries.length}件）">${tile}</a>` : `<span class="pref-map-link is-disabled${shapeClass}" style="${position}" aria-label="${pref}：掲載準備中">${tile}</span>`;
+    const fill = active ? regionColors[region] : "#e2e8f0";
+    const textColor = active ? "#ffffff" : "#475569";
+    const geometry = shape.type === "polygon"
+      ? `<polygon points="${shape.points}" fill="${fill}" stroke="#ffffff" stroke-width="2"/>`
+      : `<rect x="${shape.x}" y="${shape.y}" width="${shape.width}" height="${shape.height}" fill="${fill}" stroke="#ffffff" stroke-width="2"/>`;
+    const bounds = shape.bounds || [shape.x, shape.y, shape.x + shape.width, shape.y + shape.height];
+    const cx = shape.cx ?? (bounds[0] + bounds[2]) / 2;
+    const cy = shape.cy ?? (bounds[1] + bounds[3]) / 2;
+    const boxWidth = bounds[2] - bounds[0];
+    const boxHeight = bounds[3] - bounds[1];
+    const fontSize = Math.min(12, Math.max(7, Math.min(boxWidth / (Math.max(shortName.length, 2) + 0.2), boxHeight * 0.42)));
+    const title = `<title>${escapeHtml(pref)}${active ? `：${entries.length}件` : "：まだ登録がありません"}</title>`;
+    const label = `<text class="pref-map-name" x="${cx}" y="${cy}" fill="${textColor}" font-size="${fontSize}" text-anchor="middle" dominant-baseline="middle">${escapeHtml(shortName)}</text>`;
+    const badgeWidth = Math.min(28, Math.max(18, boxWidth * 0.38));
+    const badgeHeight = Math.min(12, Math.max(9, boxHeight * 0.28));
+    const badge = isLatest
+      ? `<g class="pref-map-new" aria-label="最新更新"><rect x="${bounds[2] - badgeWidth - 2}" y="${bounds[1] + 2}" width="${badgeWidth}" height="${badgeHeight}" rx="2"/><text x="${bounds[2] - badgeWidth / 2 - 2}" y="${bounds[1] + 2 + badgeHeight / 2}" text-anchor="middle" dominant-baseline="middle">NEW</text></g>`
+      : "";
+    const content = `${title}${geometry}${label}${badge}`;
+    return active
+      ? `<a href="#pref/${encodeURIComponent(pref)}" aria-label="${pref}のページへ（${entries.length}件）">${content}</a>`
+      : `<g class="pref-map-unregistered" aria-label="${pref}：まだ登録がありません">${content}</g>`;
   }).join("");
   app.innerHTML = `
     <section class="hero">
@@ -513,7 +542,7 @@ function home() {
         <h2 id="prefecture-map-title">都道府県から信号機を探す</h2>
         <p>最新更新の都道府県：<strong>${escapeHtml(latestPrefText)}</strong>${latestDate ? `（${latestDate.replace(/-/g, ".")}）` : ""}</p>
       </div>
-      <div class="prefecture-block-map" role="group" aria-label="47都道府県 ブロック日本地図">${prefectureTiles}</div>
+      <svg class="prefecture-map-svg" viewBox="0 0 530 460" role="group" aria-label="47都道府県 ブロック日本地図" style="width: 100%; max-width: 760px; height: auto; display: block; margin: 0 auto;">${prefectureTiles}</svg>
       <p class="prefecture-map-legend"><span class="legend-swatch region-hokkaido"></span>北海道 <span class="legend-swatch region-tohoku"></span>東北 <span class="legend-swatch region-kanto"></span>関東 <span class="legend-swatch region-chubu"></span>中部 <span class="legend-swatch region-kinki"></span>近畿 <span class="legend-swatch region-chugoku"></span>中国 <span class="legend-swatch region-shikoku"></span>四国 <span class="legend-swatch region-kyushu"></span>九州・沖縄 <span class="legend-swatch is-empty"></span>未登録 <span class="pref-map-new legend-new">NEW</span>最新更新</p>
     </section>
 
