@@ -1189,6 +1189,7 @@ function updateCanonicalUrl() {
 }
 
 function route() {
+  window.scrollTo(0, 0);
   applySiteSettings();
   updateCanonicalUrl();
   if (!location.hash) {

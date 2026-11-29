@@ -29,9 +29,11 @@
     </script>
     <script>
       (function () {
-        if (location.hash) return;
+        try {
+          if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        } catch (e) {}
         var guardActive = true;
-        var userActions = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"];
+        var userActions = ["wheel", "touchmove"];
         function releaseGuard() {
           if (!guardActive) return;
           guardActive = false;
@@ -39,23 +41,28 @@
           userActions.forEach(function (type) {
             window.removeEventListener(type, releaseGuard, true);
           });
+          window.removeEventListener("keydown", onKeyScroll, true);
+          window.removeEventListener("pageshow", keepAtTop);
         }
         function keepAtTop() {
-          if (!guardActive || location.hash) {
-            releaseGuard();
-            return;
-          }
+          if (!guardActive) return;
           if (window.scrollY !== 0) window.scrollTo(0, 0);
+        }
+        function onKeyScroll(event) {
+          if (["ArrowDown", "PageDown", " ", "End"].includes(event.key)) releaseGuard();
         }
         userActions.forEach(function (type) {
           window.addEventListener(type, releaseGuard, { capture: true, passive: true });
         });
+        window.addEventListener("keydown", onKeyScroll, true);
         window.addEventListener("scroll", keepAtTop, { passive: true });
+        document.addEventListener("DOMContentLoaded", keepAtTop, { once: true });
         window.addEventListener("load", keepAtTop, { once: true });
-        [0, 100, 400, 1000, 2000].forEach(function (delay) {
+        window.addEventListener("pageshow", keepAtTop);
+        [0, 50, 150, 400, 1000, 2000, 3500].forEach(function (delay) {
           window.setTimeout(keepAtTop, delay);
         });
-        window.setTimeout(releaseGuard, 3000);
+        window.setTimeout(releaseGuard, 4000);
       })();
     </script>
     <script src="admax-abd.js?v=20261126-1"></script>
@@ -96,6 +103,6 @@
 
     <script src="data.js?v=20260614" charset="utf-8"></script>
     <script src="sign-catalog.js?v=20261108-6" charset="utf-8"></script>
-    <script src="app.js?v=20261129-7" charset="utf-8"></script>
+    <script src="app.js?v=20261129-8" charset="utf-8"></script>
   </body>
 </html>
