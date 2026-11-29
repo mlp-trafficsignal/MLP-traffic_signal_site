@@ -324,12 +324,12 @@
     "pref": "長野県",
     "category": "西日対策灯器",
     "categories": [
-      "西日対策灯器",
-      "450mm灯器",
-      "おまけの一灯",
-      "赤だけLED"
+      "西日対策灯器"
     ],
     "maker": "京三製作所",
+    "isOdm": false,
+    "producerMaker": "京三製作所",
+    "nameplateMaker": "京三製作所",
     "city": "上伊那郡箕輪町",
     "hasIntersection": true,
     "intersection": "木下原町",
@@ -337,7 +337,7 @@
     "map": "https://maps.app.goo.gl/qs8PPYDbQRQxqPtv5",
     "video": "https://youtu.be/O4HGggyd9ds?si=Mi8CiA_44p3YXqBY",
     "body": "上伊那郡箕輪町に設置されていた京三鉄板ダークアイ250です。\n庇取り付け台座があり、かつ下部の庇取り付け金具台座がある「東京型」のKY鉄板ダークアイとなっていました。この交差点にはダークアイが４基ありましたが、１基のみ東京型となっていました。",
-    "updatedAt": "2026-11-08T03:21:13.700Z"
+    "updatedAt": "2026-11-29T14:39:50.588Z"
   },
   {
     "id": "entry-1794104588088",
