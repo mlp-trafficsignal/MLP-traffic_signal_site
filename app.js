@@ -50,6 +50,8 @@ const defaultSiteSettings = {
   contentPageBody: "",
   contactPageTitle: "お問い合わせ",
   contactPageBody: "",
+  categoryLists: {},
+  categoryRemaps: {},
   footerLeft: "MLP Ch / 信号機",
   footerRight: "掲載内容は現地状況と異なる場合があります。",
   logoImage: "",
@@ -161,10 +163,21 @@ function savedCategoryMap() {
 }
 
 function entryCategories(entry) {
-  if (Array.isArray(entry.categories) && entry.categories.length) {
-    return entry.categories.filter(Boolean);
-  }
-  return entry.category ? [entry.category] : [];
+  const raw = Array.isArray(entry.categories) && entry.categories.length
+    ? entry.categories.filter(Boolean)
+    : entry.category ? [entry.category] : [];
+  const remaps = siteSettings().categoryRemaps?.[entry.pref] || {};
+  return Array.from(new Set(raw.map((category) => {
+    let current = category;
+    const seen = new Set();
+    while (Object.prototype.hasOwnProperty.call(remaps, current)) {
+      if (seen.has(current)) return "";
+      seen.add(current);
+      current = remaps[current];
+      if (!current) return "";
+    }
+    return current;
+  }).filter(Boolean)));
 }
 
 function categoryText(categories, fallback = "カテゴリ未設定") {
@@ -183,6 +196,10 @@ function escapeHtml(value) {
 }
 
 function categoriesForPref(pref) {
+  const settings = siteSettings();
+  if (Object.prototype.hasOwnProperty.call(settings.categoryLists || {}, pref)) {
+    return Array.from(new Set((settings.categoryLists[pref] || []).filter(Boolean)));
+  }
   const fromSettings = savedCategoryMap()[pref] || [];
   const fromEntries = savedEntries()
     .filter((entry) => entry.pref === pref)
