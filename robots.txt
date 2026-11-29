@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /admin.html
 Disallow: /tools/
+Sitemap: https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/sitemap.xml
 

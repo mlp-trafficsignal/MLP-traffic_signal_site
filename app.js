@@ -683,6 +683,34 @@ function groupedPhotosByUsage(photos) {
   }, {});
 }
 
+function randomSample(items) {
+  const shuffled = [...items];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  if (shuffled.length <= 3) return shuffled;
+  const count = 3 + Math.floor(Math.random() * (Math.min(5, shuffled.length) - 2));
+  return shuffled.slice(0, count);
+}
+
+function relatedSignalSection(title, entries) {
+  const picked = randomSample(entries);
+  if (!picked.length) return "";
+  return `
+    <section class="related-section">
+      <h2>${escapeHtml(title)}</h2>
+      <div class="related-entry-grid">
+        ${picked.map((item) => `<a class="related-entry-card" href="?entry=${encodeURIComponent(item.id)}" data-query-entry="${escapeHtml(item.id)}">
+          ${imageThumb(item.coverImage, "entry-thumb tone-0")}
+          <strong>${escapeHtml(item.title || "タイトル未入力")}</strong>
+          <small>${escapeHtml([item.pref, ...entryCategories(item)].filter(Boolean).join(" / "))}</small>
+        </a>`).join("")}
+      </div>
+    </section>
+  `;
+}
+
 function entryPage(id) {
   const entry = savedEntries().find((item) => item.id === id);
   if (!entry) {
@@ -699,6 +727,12 @@ function entryPage(id) {
   const usageGroups = groupedPhotosByUsage(entry.detailPhotos || []);
   const categories = entryCategories(entry);
   const primaryCategory = categories[0] || entry.category || "";
+  const otherEntries = savedEntries().filter((item) => item.id !== entry.id);
+  const samePref = otherEntries.filter((item) => item.pref === entry.pref);
+  const categorySet = new Set(categories);
+  const sameCategory = categorySet.size
+    ? otherEntries.filter((item) => entryCategories(item).some((category) => categorySet.has(category)))
+    : [];
 
   app.innerHTML = `
     <section class="page-head">
@@ -738,6 +772,8 @@ function entryPage(id) {
         <p>${entry.body || "解説はまだありません。"}</p>
       </section>
     </article>
+    ${relatedSignalSection("同じ都道府県の別の信号機", samePref)}
+    ${relatedSignalSection("同じカテゴリの別の信号機", sameCategory)}
   `;
   bindZoomableImages();
 }
@@ -1036,8 +1072,67 @@ function protectImages() {
   });
 }
 
+function canonicalRouteParams() {
+  const params = new URLSearchParams();
+  if (!location.hash) {
+    const current = new URLSearchParams(location.search);
+    if (current.has("entry")) params.set("entry", current.get("entry"));
+    else if (current.has("signEntry")) params.set("signEntry", current.get("signEntry"));
+    else if (current.has("pref")) {
+      params.set("pref", current.get("pref"));
+      if (current.has("category")) params.set("category", current.get("category"));
+    } else if (current.has("info")) params.set("info", current.get("info"));
+    else if (current.has("signClass")) params.set("signClass", current.get("signClass"));
+    else if (current.has("terms")) params.set("terms", current.get("terms"));
+    else if (["signals", "signs", "sign-catalog", "terms"].includes(current.get("view"))) params.set("view", current.get("view"));
+    return params;
+  }
+  const parts = location.hash.slice(1).split("/").map(decodeURIComponent);
+  if (parts[0] === "signals" || parts[0] === "signs") params.set("view", parts[0]);
+  else if (parts[0] === "sign-catalog") {
+    if (parts[1]) params.set("signClass", parts[1]);
+    else params.set("view", "sign-catalog");
+  } else if (parts[0] === "pref" && parts[1]) params.set("pref", parts[1]);
+  else if (parts[0] === "category" && parts[1] && parts[2]) {
+    params.set("pref", parts[1]);
+    params.set("category", parts[2]);
+  } else if (parts[0] === "entry" && parts[1]) params.set("entry", parts[1]);
+  else if (parts[0] === "sign-entry" && parts[1]) params.set("signEntry", parts[1]);
+  else if (parts[0] === "info" && parts[1]) params.set("info", parts[1]);
+  else if (parts[0] === "terms" && parts[1]) params.set("terms", parts[1]);
+  else if (parts[0] === "terms") params.set("view", "terms");
+  return params;
+}
+
+function updateCanonicalUrl() {
+  let canonical = document.querySelector('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement("link");
+    canonical.rel = "canonical";
+    document.head.appendChild(canonical);
+  }
+  const query = canonicalRouteParams().toString();
+  canonical.href = `${location.origin}${location.pathname}${query ? `?${query}` : ""}`;
+}
+
 function route() {
   applySiteSettings();
+  updateCanonicalUrl();
+  if (!location.hash) {
+    const query = new URLSearchParams(location.search);
+    if (query.has("entry")) return entryPage(query.get("entry"));
+    if (query.has("signEntry")) return signEntryPage(query.get("signEntry"));
+    if (query.has("pref")) return query.has("category")
+      ? categoryPage(query.get("pref"), query.get("category"))
+      : prefPage(query.get("pref"));
+    if (query.has("info")) return infoPage(query.get("info"));
+    if (query.has("signClass")) return signCatalogCategory(query.get("signClass"));
+    if (query.has("terms")) return termsPage(query.get("terms"));
+    if (query.get("view") === "signals") return signals();
+    if (query.get("view") === "signs") return signs();
+    if (query.get("view") === "sign-catalog") return signCatalogHome();
+    if (query.get("view") === "terms") return termsHome();
+  }
   const hash = location.hash || "#home";
   const parts = hash.slice(1).split("/").map(decodeURIComponent);
   if (parts[0] === "signals") return signals();
@@ -1057,11 +1152,35 @@ function route() {
 }
 
 window.addEventListener("hashchange", route);
+window.addEventListener("popstate", route);
+document.addEventListener("click", (event) => {
+  const target = event.target instanceof Element ? event.target.closest("a[data-query-entry]") : null;
+  if (!target || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const nextUrl = new URL(target.href, location.href);
+  history.pushState({}, "", `${nextUrl.pathname}${nextUrl.search}`);
+  route();
+  window.scrollTo(0, 0);
+});
+document.querySelector("#randomSignalButton")?.addEventListener("click", () => {
+  const entries = savedEntries();
+  if (!entries.length) return;
+  const currentId = new URLSearchParams(location.search).get("entry")
+    || (location.hash.startsWith("#entry/") ? decodeURIComponent(location.hash.slice("#entry/".length)) : "");
+  const choices = entries.length > 1 ? entries.filter((entry) => entry.id !== currentId) : entries;
+  const selected = choices[Math.floor(Math.random() * choices.length)];
+  const query = new URLSearchParams({ entry: selected.id });
+  history.pushState({}, "", `${location.pathname}?${query}`);
+  route();
+  window.scrollTo(0, 0);
+});
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") document.querySelector(".lightbox")?.remove();
 });
 loadFileData().then(() => {
   applySiteSettings();
+  const randomButton = document.querySelector("#randomSignalButton");
+  if (randomButton) randomButton.disabled = savedEntries().length === 0;
   route();
   protectImages();
 });
