@@ -718,18 +718,23 @@ time {
 
 .prefecture-block-map {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: repeat(13, 58px);
-  gap: 6px;
-  width: min(100%, 760px);
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  grid-template-rows: repeat(15, minmax(0, 1fr));
+  gap: 4px;
+  width: min(100%, 900px);
+  aspect-ratio: 13 / 15;
   margin: 0 auto;
+  padding: 10px;
+  border: 1px solid #303438;
+  border-radius: 8px;
+  background: #17191b;
 }
 
 .pref-map-link {
-  grid-row: var(--tile-row);
-  grid-column: var(--tile-column);
+  display: block;
   min-width: 0;
-  color: var(--ink);
+  min-height: 0;
+  color: #fff;
 }
 
 .pref-map-link:not(.is-disabled):hover .pref-map-tile,
@@ -751,28 +756,57 @@ time {
   display: grid;
   width: 100%;
   height: 100%;
-  min-height: 52px;
+  min-height: 0;
   place-items: center;
   overflow: hidden;
-  border: 1px solid #cbd3ce;
-  border-radius: 7px;
-  background: #e7eae8;
-  color: #707873;
+  border: 1px solid #41464a;
+  border-radius: 2px;
+  background: #2a2a2a;
+  color: #f5f5f5;
   font-size: 12px;
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
 }
 
-.pref-map-tile.is-registered {
-  border-color: #176646;
-  background: #d8eee1;
-  color: #174f36;
+.pref-map-tile.is-empty {
+  border-color: #424242;
+  background: #2a2a2a;
+  color: #c9c9c9;
+}
+
+.pref-map-tile.is-registered.region-hokkaido { border-color: #173d7d; background: #1e50a2; }
+.pref-map-tile.is-registered.region-tohoku { border-color: #0875a8; background: #0095d9; }
+.pref-map-tile.is-registered.region-kanto { border-color: #236b43; background: #2e8b57; }
+.pref-map-tile.is-registered.region-chubu { border-color: #648936; background: #82ae46; }
+.pref-map-tile.is-registered.region-kinki { border-color: #b45b00; background: #ee7800; }
+.pref-map-tile.is-registered.region-chugoku,
+.pref-map-tile.is-registered.region-kyushu { border-color: #9f3036; background: #c53d43; }
+.pref-map-tile.is-registered.region-shikoku,
+.pref-map-tile.is-registered.region-okinawa { border-color: #ae3974; background: #e95295; }
+
+.pref-map-link.shape-hokkaido,
+.pref-map-tile.shape-hokkaido {
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 50% 50%, 50% 100%, 0 100%);
+}
+
+.pref-map-link.shape-niigata,
+.pref-map-tile.shape-niigata {
+  clip-path: polygon(50% 0, 100% 0, 100% 100%, 0 100%, 0 50%, 50% 50%);
+}
+
+.pref-map-link.shape-nagano,
+.pref-map-tile.shape-nagano {
+  clip-path: polygon(0 0, 50% 0, 50% 50%, 100% 50%, 100% 100%, 0 100%);
+}
+
+.pref-map-link.shape-kyoto,
+.pref-map-tile.shape-kyoto {
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 50% 50%, 50% 100%, 0 100%);
 }
 
 .pref-map-tile.is-latest {
   padding-top: 10px;
-  border-color: #a92e24;
 }
 
 .pref-map-new {
@@ -815,13 +849,42 @@ time {
 .legend-swatch {
   width: 14px;
   height: 14px;
-  border: 1px solid #cbd3ce;
+  border: 1px solid #424242;
   border-radius: 3px;
 }
 
-.legend-swatch.is-registered { background: #d8eee1; }
-.legend-swatch.is-empty { background: #e7eae8; }
+.legend-swatch.region-hokkaido { background: #1e50a2; }
+.legend-swatch.region-tohoku { background: #0095d9; }
+.legend-swatch.region-kanto { background: #2e8b57; }
+.legend-swatch.region-chubu { background: #82ae46; }
+.legend-swatch.region-kinki { background: #ee7800; }
+.legend-swatch.region-chugoku,
+.legend-swatch.region-kyushu { background: #c53d43; }
+.legend-swatch.region-shikoku,
+.legend-swatch.region-okinawa { background: #e95295; }
+.legend-swatch.is-empty { background: #2a2a2a; }
 .pref-map-new.legend-new { position: static; animation: none; }
+
+@media (max-width: 560px) {
+  .prefecture-block-map {
+    gap: 2px;
+    padding: 6px;
+    border-radius: 6px;
+  }
+
+  .pref-map-tile { font-size: 9px; }
+
+  .pref-map-tile.is-latest { padding-top: 8px; }
+
+  .pref-map-new:not(.legend-new) {
+    top: 1px;
+    right: 1px;
+    min-width: 19px;
+    height: 11px;
+    padding: 0 2px;
+    font-size: 7px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pref-map-new { animation: none; }
