@@ -1,5 +1,6 @@
 const data = window.MLP_DATA;
 const app = document.querySelector("#app");
+let latestUpdateDates = { signals: "", signs: "" };
 const storageKey = "mlp_signal_admin_entries";
 const categoryStorageKey = "mlp_signal_categories";
 const topImageStorageKey = "mlp_signal_top_images";
@@ -29,7 +30,7 @@ const fileDataSources = {
 };
 
 const defaultSiteSettings = {
-  siteTitle: "MLP Ch / 信号機",
+  siteTitle: "信号機・道路標識の記録サイト｜MLP Ch",
   siteSubtitle: "信号機・道路標識アーカイブ",
   heroEyebrow: "MLP Ch Archive",
   heroTitle: "信号機と道路標識を、見やすく残す。",
@@ -332,11 +333,22 @@ function updateCards() {
     coverImage: entry.coverImage,
     link: `#entry/${entry.id}`
   }));
-  const baseItems = published.length ? published : data.updates;
-  const items = Array.from({ length: 24 }, (_, index) => baseItems[index % baseItems.length]);
+  const signs = savedSignEntries().map((entry) => ({
+    title: entry.title,
+    kind: "道路標識",
+    pref: entry.prefecture || entry.pref || "",
+    category: entry.legalClass || entry.category || "",
+    maker: entry.maker || "",
+    date: entry.updatedAt ? entry.updatedAt.slice(0, 10) : "",
+    tone: "yellow",
+    coverImage: entry.coverImage || entry.cardImages?.[0] || entry.photos?.[0]?.image || "",
+    link: "#sign-entry/" + encodeURIComponent(entry.id)
+  }));
+  const baseItems = [...published, ...signs].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const items = baseItems.length ? baseItems : data.updates;
   return items.map((item, index) => `
     <a class="update-card" href="${item.link || "#signals"}">
-      ${item.kind === "道路標識" ? `<div class="thumb sign-thumb ${item.tone}"><span></span></div>` : imageThumb(item.coverImage, `thumb signal-thumb ${item.tone}`)}
+      ${updateCardImage(item)}
       <div>
         <p class="meta">${item.kind} / ${item.pref}</p>
         <h3>${item.title}</h3>
@@ -347,6 +359,12 @@ function updateCards() {
   `).join("");
 }
 
+function updateCardImage(item) {
+  if (item.coverImage) return imageThumb(item.coverImage, "thumb " + (item.kind === "道路標識" ? "sign-thumb" : "signal-thumb") + " " + (item.tone || ""));
+  if (item.kind === "道路標識") return '<div class="thumb sign-thumb ' + (item.tone || "") + '"><span></span></div>';
+  return imageThumb("", "thumb signal-thumb " + (item.tone || ""));
+}
+
 function searchForm(value = "") {
   return `
     <form class="search-box" action="#search" data-search-form>
@@ -354,6 +372,75 @@ function searchForm(value = "") {
       <button type="submit">検索</button>
     </form>
   `;
+}
+
+function allPublishedItems() {
+  return [
+    ...savedEntries().map((entry) => ({ ...entry, genre: "signals", pref: entry.pref || "" })),
+    ...savedSignEntries().map((entry) => ({ ...entry, genre: "signs", pref: entry.prefecture || entry.pref || "" }))
+  ];
+}
+
+function advancedSearchValues() {
+  const items = allPublishedItems();
+  const values = (selector) => Array.from(new Set(items.flatMap(selector).filter(Boolean))).sort((a, b) => a.localeCompare(b, "ja"));
+  const tags = [...(readJson(photoTagStorageKey, []) || []), ...values((item) => item.genre === "signals"
+    ? (item.detailPhotos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/))
+    : (item.photos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/)))];
+  return {
+    prefectures: values((item) => [item.pref]),
+    makers: Array.from(new Set(values((item) => item.genre === "signals"
+      ? [item.maker, item.producerMaker, item.nameplateMaker]
+      : [item.maker]).flatMap(makerSearchWords))).sort((a, b) => a.localeCompare(b, "ja")),
+    categories: values((item) => item.genre === "signals"
+      ? entryCategories(item)
+      : [...(item.categories || (item.category ? [item.category] : [])), item.legalClass]),
+    tags: Array.from(new Set(tags.map((tag) => String(tag).trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, "ja"))
+  };
+}
+
+function advancedSearchForm(filters = {}) {
+  const options = advancedSearchValues();
+  const select = (label, name, values, selected) => `<label>${label}<select name="${name}"><option value="">すべて</option>${values.map((value) => `<option value="${escapeHtml(value)}"${value === selected ? " selected" : ""}>${escapeHtml(value)}</option>`).join("")}</select></label>`;
+  return `<details class="advanced-search-panel"><summary>詳細条件で絞り込む（ジャンル・都道府県・メーカー・カテゴリ・写真タグ・キーワード）</summary>
+    <form class="advanced-search-form" data-advanced-search-form>
+      <div class="advanced-search-fields">
+        <label>ジャンル<select name="genre"><option value=""${!filters.genre ? " selected" : ""}>両方</option><option value="signals"${filters.genre === "signals" ? " selected" : ""}>信号機</option><option value="signs"${filters.genre === "signs" ? " selected" : ""}>道路標識</option></select></label>
+        ${select("都道府県", "pref", options.prefectures, filters.pref)}
+        ${select("メーカー", "maker", options.makers, filters.maker)}
+        ${select("カテゴリ", "category", options.categories, filters.category)}
+        <label class="advanced-keyword">キーワード（複数はすべて一致）<input type="search" name="keywords" value="${escapeHtml(filters.keywords || "")}" placeholder="例: アルミ 補助灯器"></label>
+      </div>
+      <fieldset class="advanced-tag-fieldset"><legend>写真タグ（選んだタグをすべて含む）</legend><div class="advanced-tag-chips">${options.tags.map((tag) => `<label class="choice-chip"><input type="checkbox" name="tag" value="${escapeHtml(tag)}"${(filters.tags || []).includes(tag) ? " checked" : ""}><span>${escapeHtml(tag)}</span></label>`).join("") || `<span class="empty-note">写真タグはまだありません。</span>`}</div></fieldset>
+      <button type="submit">詳細条件で検索</button>
+    </form>
+  </details>`;
+}
+
+function nationwideSearchHref(filters) {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (Array.isArray(value)) value.forEach((item) => params.append(key, item));
+    else if (value) params.set(key, value);
+  });
+  return `#advanced-search/${encodeURIComponent(params.toString())}`;
+}
+
+function nationwideSearchLinks() {
+  const items = allPublishedItems();
+  const topValues = (valueForItem) => {
+    const counts = new Map();
+    items.forEach((item) => valueForItem(item).filter(Boolean).forEach((value) => counts.set(value, (counts.get(value) || 0) + 1)));
+    return Array.from(counts, ([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ja")).slice(0, 8);
+  };
+  const makers = topValues(null, (item) => item.genre === "signals" ? [item.maker || item.nameplateMaker] : [item.maker]);
+  const categories = topValues(null, (item) => item.genre === "signals" ? entryCategories(item) : [...(item.categories || (item.category ? [item.category] : [])), item.legalClass]);
+  const tags = topValues(null, (item) => item.genre === "signals"
+    ? (item.detailPhotos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/).map((tag) => tag.trim()))
+    : (item.photos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/).map((tag) => tag.trim())))
+    .filter((item) => item.value);
+  const group = (title, entries, key) => `<section><h3>${title}</h3><div class="nationwide-search-links">${entries.length ? entries.map(({ value, count }) => `<a href="${nationwideSearchHref({ [key]: value })}">${escapeHtml(value)}<span>${count}</span></a>`).join("") : `<p class="empty-note">掲載後に表示されます。</p>`}</div></section>`;
+  return `<section class="section-block nationwide-search-section"><div class="section-heading"><p class="eyebrow">Nationwide Index</p><h2>全国から横断して探す</h2><p>都道府県をまたいで掲載を見つけられます。</p></div><div class="nationwide-search-grid">${group("メーカー別", makers, "maker")}${group("カテゴリ別", categories, "category")}${group("注目タグ別", tags, "tag")}</div></section>`;
 }
 
 function entrySearchText(entry) {
@@ -374,9 +461,29 @@ function entrySearchText(entry) {
 }
 
 function searchEntries(query) {
-  const keyword = query.trim().toLowerCase();
-  if (!keyword) return [];
-  return savedEntries().filter((entry) => entrySearchText(entry).includes(keyword));
+  const keywords = query.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+  if (!keywords.length) return [];
+  return savedEntries().filter((entry) => {
+    const text = entrySearchText(entry);
+    return keywords.every((keyword) => expandKnowledgeTerms(keyword).some((term) => text.includes(term)));
+  });
+}
+
+const knowledgeSynonymGroups = [
+  ["アルミ", "カマボコ", "アルミセパ", "薄型", "低コスト"],
+  ["樹脂", "おにぎり", "古樹脂", "三つ穴", "濃色"],
+  ["鉄", "角型", "鉄板", "包丁", "宇宙人", "弁当箱"],
+  ["電球", "網目", "ブツブツ", "濃色", "カマボコ", "角型"]
+];
+
+function expandKnowledgeTerms(keyword) {
+  const terms = new Set([keyword]);
+  knowledgeSynonymGroups.forEach((group) => {
+    if (group.some((term) => term.toLowerCase().includes(keyword) || keyword.includes(term.toLowerCase()))) {
+      group.forEach((term) => terms.add(term.toLowerCase()));
+    }
+  });
+  return Array.from(terms);
 }
 
 function uniqueValues(entries, key) {
@@ -433,6 +540,14 @@ function entryStampMarkup(value) {
   return label ? `<span class="entry-stamp stamp-${value}">${label}</span>` : "";
 }
 
+function newEntryBadge(entry, genre) {
+  const updateDate = String(entry.updatedAt || "").slice(0, 10);
+  const pref = genre === "signs" ? (entry.prefecture || entry.pref || "") : (entry.pref || "");
+  return data.prefectures.includes(pref) && updateDate && updateDate === latestUpdateDates[genre]
+    ? '<span class="entry-new-badge">NEW</span>'
+    : "";
+}
+
 function entryCard(entry) {
   return `
     <a class="entry-card" href="#entry/${entry.id}">
@@ -442,6 +557,7 @@ function entryCard(entry) {
         <div class="entry-title-row">
           <h3>${entry.title || "タイトル未入力"}</h3>
           ${entryStampMarkup(entry.stamp)}
+          ${newEntryBadge(entry, "signals")}
         </div>
         <p class="location-line">${entry.city || "市区町村未入力"} / ${intersectionText(entry)}</p>
         <p>${entry.summary || "説明はまだありません。"}</p>
@@ -451,9 +567,12 @@ function entryCard(entry) {
   `;
 }
 
-function home() {
+function home(mapMode = "signals") {
   const heroItems = topImages().length ? topImages() : data.heroImages;
   const settings = siteSettings();
+  const showSigns = mapMode === "signs";
+  const mapEntries = showSigns ? savedSignEntries() : savedEntries();
+  const mapPref = (entry) => showSigns ? (entry.prefecture || entry.pref || "") : entry.pref;
   const mapShapes = [
     { pref: "北海道", region: "hokkaido", type: "polygon", points: "400,0 520,0 520,80 380,80 380,60 400,60", cx: 460, cy: 40, bounds: [380, 0, 520, 80] },
     { pref: "青森県", region: "tohoku", x: 420, y: 110, width: 80, height: 32 }, { pref: "秋田県", region: "tohoku", x: 420, y: 142, width: 40, height: 42 }, { pref: "岩手県", region: "tohoku", x: 460, y: 142, width: 40, height: 42 },
@@ -478,14 +597,14 @@ function home() {
     hokkaido: "#1e50a2", tohoku: "#0095d9", chubu: "#82ae46", kanto: "#2e8b57", kinki: "#ee7800",
     chugoku: "#c53d43", shikoku: "#e95295", kyushu: "#c53d43", okinawa: "#e95295"
   };
-  const registeredEntries = savedEntries().filter((entry) => data.prefectures.includes(entry.pref));
-  const entriesByPref = new Map(data.prefectures.map((pref) => [pref, registeredEntries.filter((entry) => entry.pref === pref)]));
+  const registeredEntries = mapEntries.filter((entry) => data.prefectures.includes(mapPref(entry)));
+  const entriesByPref = new Map(data.prefectures.map((pref) => [pref, registeredEntries.filter((entry) => mapPref(entry) === pref)]));
   const latestDate = registeredEntries.reduce((latest, entry) => {
     const date = String(entry.updatedAt || "").slice(0, 10);
     return date > latest ? date : latest;
   }, "");
   const latestPrefs = new Set(latestDate
-    ? registeredEntries.filter((entry) => String(entry.updatedAt || "").slice(0, 10) === latestDate).map((entry) => entry.pref)
+    ? registeredEntries.filter((entry) => String(entry.updatedAt || "").slice(0, 10) === latestDate).map(mapPref)
     : []);
   const latestPrefText = latestPrefs.size ? Array.from(latestPrefs).join("・") : "まだありません";
   const prefectureTiles = mapShapes.map((shape) => {
@@ -514,7 +633,7 @@ function home() {
       : "";
     const content = `${title}${geometry}${label}${badge}`;
     return active
-      ? `<a href="#pref/${encodeURIComponent(pref)}" aria-label="${pref}のページへ（${entries.length}件）">${content}</a>`
+      ? `<a href="${showSigns ? "#signs/" + encodeURIComponent(pref) : "#pref/" + encodeURIComponent(pref)}" aria-label="${pref}のページへ（${entries.length}件）">${content}</a>`
       : `<g class="pref-map-unregistered" aria-label="${pref}：まだ登録がありません">${content}</g>`;
   }).join("");
   app.innerHTML = `
@@ -541,7 +660,14 @@ function home() {
     <section class="section-block prefecture-map-section" aria-labelledby="prefecture-map-title">
       <div class="section-heading">
         <p class="eyebrow">47 Prefectures</p>
-        <h2 id="prefecture-map-title">都道府県から信号機を探す</h2>
+        <div class="prefecture-map-title-row">
+          <h2 id="prefecture-map-title">都道府県から${showSigns ? "道路標識" : "信号機"}を探す</h2>
+          <nav class="map-mode-tabs" aria-label="地図の表示">
+            <a href="#home/map/signals"${showSigns ? "" : ' aria-current="page"'}>信号機</a>
+            <a href="#home/map/signs"${showSigns ? ' aria-current="page"' : ""}>道路標識</a>
+          </nav>
+        </div>
+        <p>現在 ${registeredEntries.length} / 47 都道府県 公開中（全${mapEntries.length}件）</p>
         <p>最新更新の都道府県：<strong>${escapeHtml(latestPrefText)}</strong>${latestDate ? `（${latestDate.replace(/-/g, ".")}）` : ""}</p>
       </div>
       <svg class="prefecture-map-svg" viewBox="0 0 530 460" role="group" aria-label="47都道府県 ブロック日本地図" style="width: 100%; max-width: 760px; height: auto; display: block; margin: 0 auto;">${prefectureTiles}</svg>
@@ -554,7 +680,10 @@ function home() {
         <h2>サイト内を探す</h2>
       </div>
       ${searchForm()}
+      ${advancedSearchForm()}
     </section>
+
+    ${nationwideSearchLinks()}
 
     <section class="info-buttons" aria-label="案内">
       ${infoPageDefinitions.map((page) => `<a href="#info/${page.id}">${escapeHtml(settings[page.titleKey] || page.defaultTitle)}</a>`).join("")}
@@ -564,9 +693,10 @@ function home() {
       <div class="section-heading">
         <p class="eyebrow">Latest</p>
         <h2>最近更新した画像</h2>
-        <p>信号機・道路標識を合わせて、新しい順に24件表示します。</p>
+        <p>信号機・道路標識を合わせて、新しい順に表示します。</p>
       </div>
       <div class="update-grid">${updateCards()}</div>
+      <button class="more-updates-button" id="moreUpdatesButton" type="button">もっと見る</button>
     </section>
   `;
 }
@@ -603,6 +733,7 @@ function signals() {
       <h1>信号機</h1>
       <p>47都道府県から探す、基礎用語を見る、最近の紹介を見る。</p>
       ${searchForm()}
+      ${advancedSearchForm()}
     </section>
 
     <section class="section-block">
@@ -788,16 +919,28 @@ function relatedSignalSection(title, entries) {
   `;
 }
 
-let signalArrowIconSequence = 0;
+function linkedSignalSection(entries) {
+  if (!entries.length) return "";
+  return `
+    <section class="related-section linked-intersection-section">
+      <h2>この交差点にある他の灯器</h2>
+      <div class="related-entry-grid">
+        ${entries.map((item) => `<a class="related-entry-card" href="#entry/${encodeURIComponent(item.id)}">
+          ${imageThumb(item.coverImage, "entry-thumb tone-0")}
+          <strong>${escapeHtml(item.title || "タイトル未入力")}</strong>
+          <small>${escapeHtml([item.pref, ...entryCategories(item)].filter(Boolean).join(" / "))}</small>
+        </a>`).join("")}
+      </div>
+    </section>
+  `;
+}
 
 function signalArrowIcon(direction, enabled = true) {
-  const gradientId = `signal-arrow-gradient-${signalArrowIconSequence++}`;
-  const fill = enabled ? `url(#${gradientId})` : "#3a3a3a";
-  const arrow = `<rect x="7" y="14" width="9" height="4" rx="1"/><polygon points="18,9 26,16 18,23"/>`;
-  return `<svg class="signal-arrow-lens${enabled ? " is-lit" : " is-off"}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <circle cx="16" cy="16" r="14.5" fill="#0a0a0a" stroke="#333333" stroke-width="1"/>
-    ${enabled ? `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10e898"/><stop offset="1" stop-color="#00d884"/></linearGradient></defs>` : ""}
-    <g fill="${fill}" transform="${direction === "left" ? "translate(32 0) scale(-1 1)" : ""}">${arrow}</g>
+  const fill = enabled ? "#00e088" : "#3a3a3a";
+  const arrow = `<polygon points="48,20 18,50 48,80 55.5,72.5 33,50 55.5,27.5"/><rect x="40" y="44.5" width="40" height="11"/>`;
+  return `<svg class="signal-arrow-lens${enabled ? " is-lit" : " is-off"}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <circle cx="50" cy="50" r="46" fill="#0a0a0a" stroke="#333333" stroke-width="3"/>
+    <g fill="${fill}" transform="${direction === "right" ? "rotate(180 50 50)" : ""}">${arrow}</g>
   </svg>`;
 }
 
@@ -848,11 +991,17 @@ function entryPage(id) {
   const categories = entryCategories(entry);
   const primaryCategory = categories[0] || entry.category || "";
   const otherEntries = savedEntries().filter((item) => item.id !== entry.id);
+  const relatedIds = new Set(entry.relatedEntryIds || []);
+  const linkedEntries = otherEntries.filter((item) => item.pref === entry.pref
+    && (relatedIds.has(item.id) || (item.relatedEntryIds || []).includes(entry.id)));
   const samePref = otherEntries.filter((item) => item.pref === entry.pref);
   const categorySet = new Set(categories);
   const sameCategory = categorySet.size
     ? otherEntries.filter((item) => entryCategories(item).some((category) => categorySet.has(category)))
     : [];
+  const postUrl = `https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/?entry=${encodeURIComponent(entry.id)}`;
+  const postText = `【${entry.pref}】${entry.title}（${makerDisplay(entry)}）`;
+  const postHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(postText)}&url=${encodeURIComponent(postUrl)}`;
 
   app.innerHTML = `
     <section class="page-head">
@@ -892,15 +1041,17 @@ function entryPage(id) {
         <p>${entry.body || "解説はまだありません。"}</p>
       </section>
     </article>
+    <div class="entry-share-actions"><a class="x-post-button" href="${postHref}" target="_blank" rel="noopener noreferrer">𝕏 この信号機をポストする</a></div>
     ${signalDetailNavigation(entry, savedEntries())}
+    ${linkedSignalSection(linkedEntries)}
     ${relatedSignalSection("同じ都道府県の別の信号機", samePref)}
     ${relatedSignalSection("同じカテゴリの別の信号機", sameCategory)}
   `;
   bindZoomableImages();
 }
 
-function signs() {
-  const entries = savedSignEntries();
+function signs(prefectureFilter = "") {
+  const entries = savedSignEntries().filter((entry) => !prefectureFilter || (entry.prefecture || entry.pref || "") === prefectureFilter);
   const legalClasses = ["案内標識", "警戒標識", "規制標識", "指示標識", "補助標識"];
   const cards = entries.length >= 2
     ? data.prefectures.map((prefecture) => ({
@@ -929,9 +1080,9 @@ function signs() {
   ].join("") : `<div class="card-grid">${entries.map(signCard).join("")}</div>`;
   app.innerHTML = `
     <section class="page-head">
-      ${breadcrumbs([{ label: "トップ", href: "#home" }, { label: "道路標識" }])}
+      ${breadcrumbs([{ label: "トップ", href: "#home" }, { label: "道路標識" }, ...(prefectureFilter ? [{ label: prefectureFilter }] : [])])}
       <p class="eyebrow">Road Signs</p>
-      <h1>道路標識</h1>
+      <h1>${escapeHtml(prefectureFilter ? `${prefectureFilter}の道路標識` : "道路標識")}</h1>
       <p>標識の紹介を掲載しています。</p>
       <div class="page-actions"><a class="primary-link" href="#sign-catalog">法令別図鑑</a></div>
     </section>
@@ -945,7 +1096,7 @@ function signCard(entry) {
   const imageSet = Array.isArray(entry.cardImages) && entry.cardImages.length ? entry.cardImages : (entry.coverImage ? [entry.coverImage] : []);
   return `<a class="entry-card" href="#sign-entry/${encodeURIComponent(entry.id)}">
     ${signCardMedia(imageSet)}
-    <div><p class="meta">${entry.prefecture || entry.pref || "都道府県未設定"}${entry.area ? ` / ${entry.area}` : ""} / ${classification || "その他"}</p><h3>${entry.title || "名称未入力"}</h3><p>${entry.summary || ""}</p></div>
+    <div><p class="meta">${entry.prefecture || entry.pref || "都道府県未設定"}${entry.area ? ` / ${entry.area}` : ""} / ${classification || "その他"}</p><div class="entry-title-row"><h3>${entry.title || "名称未入力"}</h3>${newEntryBadge(entry, "signs")}</div><p>${entry.summary || ""}</p></div>
   </a>`;
 }
 
@@ -1105,6 +1256,7 @@ function searchPage(query = "", filterParts = []) {
       <h1>検索</h1>
       <p>公開済みの紹介から、タイトル・都道府県・カテゴリ・メーカー・説明文などを探します。</p>
       ${searchForm(query)}
+      ${advancedSearchForm()}
     </section>
 
     ${query ? `
@@ -1131,12 +1283,67 @@ function searchPage(query = "", filterParts = []) {
   bindFilterForms(query);
 }
 
+function advancedSearchPage(queryString = "") {
+  const params = new URLSearchParams(queryString);
+  const filters = {
+    genre: params.get("genre") || "",
+    pref: params.get("pref") || "",
+    maker: params.get("maker") || "",
+    category: params.get("category") || "",
+    keywords: params.get("keywords") || "",
+    tags: params.getAll("tag")
+  };
+  const results = allPublishedItems().filter((item) => {
+    if (filters.genre && item.genre !== filters.genre) return false;
+    if (filters.pref && item.pref !== filters.pref) return false;
+    const makers = item.genre === "signals"
+      ? [item.maker, item.producerMaker, item.nameplateMaker].filter(Boolean).flatMap(makerSearchWords)
+      : [item.maker].filter(Boolean);
+    if (filters.maker && !makers.includes(filters.maker)) return false;
+    const categories = item.genre === "signals"
+      ? entryCategories(item)
+      : [...(item.categories || (item.category ? [item.category] : [])), item.legalClass].filter(Boolean);
+    if (filters.category && !categories.includes(filters.category)) return false;
+    const photoTags = item.genre === "signals"
+      ? (item.detailPhotos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/).map((tag) => tag.trim()).filter(Boolean))
+      : (item.photos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/).map((tag) => tag.trim()).filter(Boolean));
+    if (filters.tags.some((tag) => !photoTags.includes(tag))) return false;
+    const text = item.genre === "signals"
+      ? entrySearchText(item)
+      : [item.title, item.summary, item.body, item.pref, item.area, item.maker, item.legalClass, item.legalNumber,
+          ...(item.categories || (item.category ? [item.category] : [])), ...(item.photos || []).flatMap((photo) => [photo.name, photo.caption, photo.tags])]
+        .filter(Boolean).join(" ").toLowerCase();
+    return filters.keywords.trim().toLowerCase().split(/[\s　]+/).filter(Boolean)
+      .every((word) => expandKnowledgeTerms(word).some((term) => text.includes(term)));
+  });
+  app.innerHTML = `<section class="page-head">${breadcrumbs([{ label: "トップ", href: "#home" }, { label: "詳細検索" }])}<p class="eyebrow">Nationwide Search</p><h1>詳細条件で絞り込む</h1><p>選択した条件とキーワードはすべて同時に確認します。</p>${advancedSearchForm(filters)}</section>
+    <section class="section-block"><div class="section-heading"><h2>検索結果</h2><p>${results.length}件</p></div><div class="card-grid">${results.map((item) => item.genre === "signals" ? entryCard(item) : signCard(item)).join("") || `<p class="empty-note">条件に合う掲載はありません。</p>`}</div></section>`;
+}
+
 function bindSearchForms() {
   document.querySelectorAll("[data-search-form]").forEach((form) => {
+    if (form.dataset.searchBound) return;
+    form.dataset.searchBound = "true";
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const query = new FormData(form).get("q")?.toString().trim() || "";
       location.hash = `#search/${encodeURIComponent(query)}`;
+    });
+  });
+}
+
+function bindAdvancedSearchForms() {
+  document.querySelectorAll("[data-advanced-search-form]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const params = new URLSearchParams();
+      ["genre", "pref", "maker", "category", "keywords"].forEach((key) => {
+        const value = data.get(key)?.toString().trim();
+        if (value) params.set(key, value);
+      });
+      data.getAll("tag").forEach((tag) => params.append("tag", String(tag)));
+      location.hash = `#advanced-search/${encodeURIComponent(params.toString())}`;
     });
   });
 }
@@ -1259,12 +1466,15 @@ function updateSocialMetadata() {
   const page = manifest.pages?.[routeKey] || (routeKey ? {} : manifest.pages?.[""]) || {};
   const heading = document.querySelector("#app h1")?.textContent.trim();
   const description = document.querySelector("#app .page-head > p:not(.eyebrow)")?.textContent.trim();
-  const title = page.title || (heading ? `${heading} | ${siteSettings().siteTitle}` : siteSettings().siteTitle);
+  const isDetailPage = routeKey.startsWith("entry=") || routeKey.startsWith("signEntry=");
+  const title = page.title || (heading
+    ? (isDetailPage ? `${heading}｜信号機・道路標識の記録サイト` : `${heading} | ${siteSettings().siteTitle}`)
+    : siteSettings().siteTitle);
   const summary = page.description || description || siteSettings().heroText;
   const image = page.image || manifest.defaultImage || `${manifest.baseUrl || "https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/"}og-images/default.webp`;
   const url = page.url || `${manifest.baseUrl || "https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/"}${location.pathname.replace(/^\//, "")}${location.search}`;
   document.title = title;
-  setMetaContent('meta[property="og:site_name"]', "MLP Ch 信号機データベース");
+  setMetaContent('meta[property="og:site_name"]', "信号機・道路標識の記録サイト｜MLP Ch");
   setMetaContent('meta[property="og:type"]', page.type || (routeKey ? "article" : "website"));
   setMetaContent('meta[property="og:title"]', title);
   setMetaContent('meta[property="og:description"]', summary);
@@ -1274,6 +1484,47 @@ function updateSocialMetadata() {
   setMetaContent('meta[name="twitter:title"]', title);
   setMetaContent('meta[name="twitter:description"]', summary);
   setMetaContent('meta[name="twitter:image"]', image);
+}
+
+let shareToastTimer = 0;
+
+function showShareToast(message) {
+  let toast = document.querySelector("#shareToast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "shareToast";
+    toast.className = "share-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  window.clearTimeout(shareToastTimer);
+  shareToastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2200);
+}
+
+async function copyShareUrl(url) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(url);
+      return;
+    } catch {}
+  }
+  const previousFocus = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = url;
+  field.readOnly = true;
+  field.tabIndex = -1;
+  field.setAttribute("aria-hidden", "true");
+  field.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0";
+  document.body.appendChild(field);
+  field.select();
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch {}
+  field.remove();
+  if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+  if (!copied) throw new Error("clipboard unavailable");
 }
 
 function addPageShareControl() {
@@ -1288,19 +1539,10 @@ function addPageShareControl() {
   button.textContent = "このページを共有";
   button.addEventListener("click", async () => {
     try {
-      if (navigator.share) {
-        await navigator.share({ title: page.title, text: page.description, url: page.url });
-        return;
-      }
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(page.url);
-        button.textContent = "共有リンクをコピーしました";
-        window.setTimeout(() => { button.textContent = "このページを共有"; }, 2200);
-        return;
-      }
-      window.prompt("この共有リンクをコピーしてください", page.url);
-    } catch (error) {
-      if (error?.name !== "AbortError") window.prompt("この共有リンクをコピーしてください", page.url);
+      await copyShareUrl(page.url);
+      showShareToast("リンクをコピーしました");
+    } catch {
+      showShareToast("リンクをコピーできませんでした");
     }
   });
   container.appendChild(button);
@@ -1328,7 +1570,8 @@ function renderRouteContent() {
   const hash = location.hash || "#home";
   const parts = hash.slice(1).split("/").map(decodeURIComponent);
   if (parts[0] === "signals") return signals();
-  if (parts[0] === "signs") return signs();
+  if (parts[0] === "signs") return signs(parts[1] || "");
+  if (parts[0] === "home") return home(parts[2] === "signs" ? "signs" : "signals");
   if (parts[0] === "sign-catalog" && !parts[1]) return signCatalogHome();
   if (parts[0] === "sign-catalog") return signCatalogCategory(parts[1]);
   if (parts[0] === "pref") return prefPage(parts[1]);
@@ -1339,12 +1582,41 @@ function renderRouteContent() {
   if (parts[0] === "terms" && !parts[1]) return termsHome();
   if (parts[0] === "terms") return termsPage(parts[1]);
   if (parts[0] === "search") return searchPage(parts[1] || "", parts.slice(2));
+  if (parts[0] === "advanced-search") return advancedSearchPage(parts[1] || "");
   home();
   bindSearchForms();
 }
 
+function bindMoreUpdatesButton() {
+  const grid = document.querySelector("#app .update-grid");
+  const button = document.querySelector("#moreUpdatesButton");
+  if (!grid || !button) return;
+  if (grid.children.length <= 12) {
+    button.remove();
+    return;
+  }
+  button.addEventListener("click", () => {
+    grid.classList.add("show-all");
+    button.remove();
+  }, { once: true });
+}
+
 function route() {
+  const byGenre = {
+    signals: savedEntries().filter((entry) => data.prefectures.includes(entry.pref)),
+    signs: savedSignEntries().filter((entry) => data.prefectures.includes(entry.prefecture || entry.pref || ""))
+  };
+  latestUpdateDates = Object.fromEntries(Object.entries(byGenre).map(([genre, entries]) => [
+    genre,
+    entries.reduce((latest, entry) => {
+      const date = String(entry.updatedAt || "").slice(0, 10);
+      return date > latest ? date : latest;
+    }, "")
+  ]));
   renderRouteContent();
+  bindSearchForms();
+  bindAdvancedSearchForms();
+  bindMoreUpdatesButton();
   updateSocialMetadata();
   addPageShareControl();
 }
