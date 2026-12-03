@@ -32,9 +32,9 @@ const fileDataSources = {
 const defaultSiteSettings = {
   siteTitle: "信号機・道路標識の記録サイト｜MLP Ch",
   siteSubtitle: "信号機・道路標識アーカイブ",
-  heroEyebrow: "MLP Ch Archive",
-  heroTitle: "信号機と道路標識を、見やすく残す。",
-  heroText: "都道府県別、カテゴリ別、メーカー別に整理して、写真と解説をスマートに見られるサイトです。",
+  heroEyebrow: "",
+  heroTitle: "全国各地の信号機・道路標識アーカイブ",
+  heroText: "都道府県・メーカー・カテゴリから、現地撮影した写真と解説を探せる記録図鑑です。",
   signalsPrefListText: "各都道府県にはトップ画像を1枚設定できます。画像がない県も準備中として表示します。",
   signalsTermsText: "レンズ、灯器の愛称、用語集をここから確認できます。",
   termsHomeLeadText: "信号機を見るときに使う基礎用語を、レンズ・灯器の愛称・用語集に分けて整理します。",
@@ -639,11 +639,24 @@ function home(mapMode = "signals") {
   app.innerHTML = `
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">${settings.heroEyebrow}</p>
         <h1>${settings.heroTitle}</h1>
         <p>${settings.heroText}</p>
       </div>
-      <div class="hero-gallery">${heroItems.map((item) => visualCard(item)).join("")}</div>
+      <div class="hero-gallery">
+        <span class="hero-gallery-label">ピックアップ画像</span>
+        <div class="hero-slideshow" data-hero-slideshow>
+          <div class="hero-slides" aria-live="polite">
+            ${heroItems.map((item, index) => `<div class="hero-slide" data-hero-slide="${index}" aria-hidden="${index !== 0}"${index ? " hidden" : ""}>${visualCard(item)}</div>`).join("")}
+          </div>
+          <div class="hero-slideshow-controls"${heroItems.length < 2 ? " hidden" : ""}>
+            <button class="hero-slide-arrow" type="button" data-hero-prev aria-label="前のピックアップ画像">${signalArrowIcon("left")}</button>
+            <div class="hero-slide-dots" aria-label="画像を選択">
+              ${heroItems.map((_, index) => `<button type="button" data-hero-dot="${index}" aria-label="${index + 1}枚目を表示" aria-current="${index === 0 ? "true" : "false"}">${index === 0 ? "●" : "○"}</button>`).join("")}
+            </div>
+            <button class="hero-slide-arrow" type="button" data-hero-next aria-label="次のピックアップ画像">${signalArrowIcon("right")}</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="entry-split" aria-label="コーナー選択">
@@ -1675,6 +1688,77 @@ function bindMoreUpdatesButton() {
   }, { once: true });
 }
 
+let heroSlideshowTimer = 0;
+function bindHeroSlideshow() {
+  if (heroSlideshowTimer) window.clearInterval(heroSlideshowTimer);
+  heroSlideshowTimer = 0;
+  const slideshow = document.querySelector("[data-hero-slideshow]");
+  if (!slideshow) return;
+  const slides = Array.from(slideshow.querySelectorAll("[data-hero-slide]"));
+  const dots = Array.from(slideshow.querySelectorAll("[data-hero-dot]"));
+  if (slides.length < 2) return;
+
+  let current = 0;
+  let hovered = false;
+  let touchStart = null;
+  let suppressClickUntil = 0;
+  let pauseUntil = 0;
+  const show = (next, manual = false) => {
+    slides[current].hidden = true;
+    current = (next + slides.length) % slides.length;
+    slides.forEach((slide, index) => {
+      slide.hidden = index !== current;
+      slide.setAttribute("aria-hidden", String(index !== current));
+      if (index !== current) slide.classList.remove("is-entering");
+    });
+    slides[current].classList.remove("is-entering");
+    void slides[current].offsetWidth;
+    slides[current].classList.add("is-entering");
+    dots.forEach((dot, index) => {
+      const active = index === current;
+      dot.setAttribute("aria-current", String(active));
+      dot.textContent = active ? "●" : "○";
+    });
+    if (manual) pauseUntil = Date.now() + 7000;
+  };
+  const previous = () => show(current - 1, true);
+  const next = () => show(current + 1, true);
+  slideshow.querySelector("[data-hero-prev]")?.addEventListener("click", previous);
+  slideshow.querySelector("[data-hero-next]")?.addEventListener("click", next);
+  dots.forEach((dot) => dot.addEventListener("click", () => show(Number(dot.dataset.heroDot), true)));
+  slideshow.addEventListener("pointerenter", () => { hovered = true; });
+  slideshow.addEventListener("pointerleave", () => { hovered = false; });
+  slideshow.addEventListener("focusin", () => { hovered = true; });
+  slideshow.addEventListener("focusout", (event) => {
+    if (!slideshow.contains(event.relatedTarget)) hovered = false;
+  });
+  slideshow.addEventListener("touchstart", (event) => {
+    const touch = event.changedTouches[0];
+    touchStart = { x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+  slideshow.addEventListener("touchend", (event) => {
+    if (!touchStart) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - touchStart.x;
+    const dy = touch.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      suppressClickUntil = Date.now() + 500;
+      show(current + (dx < 0 ? 1 : -1), true);
+    }
+  }, { passive: true });
+  slideshow.addEventListener("click", (event) => {
+    if (Date.now() < suppressClickUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+  heroSlideshowTimer = window.setInterval(() => {
+    if (hovered || document.hidden || Date.now() < pauseUntil || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    show(current + 1);
+  }, 4500);
+}
+
 function insertContentAd() {
   const appRoot = document.querySelector("#app");
   if (!appRoot || appRoot.querySelector(".content-ad")) return;
@@ -1693,7 +1777,11 @@ function insertContentAd() {
   ad.querySelector(".content-ad-slot").appendChild(script);
 }
 
-function route() {
+let routeTransitionTimer = 0;
+let routeTransitionSequence = 0;
+let hasRenderedRoute = false;
+
+function renderCurrentRoute() {
   const byGenre = {
     signals: savedEntries().filter((entry) => data.prefectures.includes(entry.pref)),
     signs: savedSignEntries().filter((entry) => data.prefectures.includes(entry.prefecture || entry.pref || ""))
@@ -1711,9 +1799,43 @@ function route() {
   bindAdvancedSearchForms();
   bindMoreUpdatesButton();
   bindNationwideSearchToggle();
+  bindHeroSlideshow();
   updateSocialMetadata();
   addPageShareControl();
 }
+
+function route() {
+  if (heroSlideshowTimer) window.clearInterval(heroSlideshowTimer);
+  heroSlideshowTimer = 0;
+  if (routeTransitionTimer) window.clearTimeout(routeTransitionTimer);
+  const sequence = ++routeTransitionSequence;
+  const root = document.querySelector("#app");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const render = () => {
+    if (sequence !== routeTransitionSequence) return;
+    root?.classList.remove("is-page-leaving", "is-page-entering");
+    renderCurrentRoute();
+    hasRenderedRoute = true;
+    if (root && !reduceMotion) {
+      void root.offsetWidth;
+      root.classList.add("is-page-entering");
+      routeTransitionTimer = window.setTimeout(() => root.classList.remove("is-page-entering"), 270);
+    }
+  };
+  if (!root || !hasRenderedRoute || reduceMotion) {
+    render();
+    return;
+  }
+  root.classList.remove("is-page-entering");
+  root.classList.add("is-page-leaving");
+  routeTransitionTimer = window.setTimeout(render, 90);
+}
+
+window.addEventListener("pageshow", () => {
+  if (routeTransitionTimer) window.clearTimeout(routeTransitionTimer);
+  routeTransitionSequence += 1;
+  document.querySelector("#app")?.classList.remove("is-page-leaving", "is-page-entering");
+});
 
 window.addEventListener("hashchange", route);
 window.addEventListener("popstate", route);
