@@ -1196,11 +1196,10 @@ function termsHome() {
       </a>
       <a class="big-entry term-entry nickname-entry" href="#terms/nickname">
         <span>灯器の愛称</span>
-        <strong>角型、丸型、低コストなど</strong>
+        <strong>おにぎり、カマボコ、弁当箱など</strong>
       </a>
       <a class="big-entry term-entry glossary-entry" href="#terms/glossary">
         <span>用語集</span>
-        <strong>信号機に関する言葉をまとめる</strong>
       </a>
     </section>
   `;
