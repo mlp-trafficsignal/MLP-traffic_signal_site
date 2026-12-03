@@ -703,6 +703,21 @@ main,
   font-size: 12px;
 }
 
+.nationwide-search-section:not(.is-expanded) .nationwide-search-links a:nth-of-type(n + 4) { display: none; }
+.nationwide-search-toggle {
+  display: block;
+  min-height: 42px;
+  margin: 20px auto 0;
+  padding: 8px 20px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+.nationwide-search-toggle[hidden] { display: none; }
+
 .section-heading h2,
 .panel-heading h2,
 .maker-section h2 {
@@ -2717,6 +2732,23 @@ time {
   }
 }
 
+@media (max-width: 768px) {
+  .hero {
+    min-height: 0;
+    gap: 8px;
+    padding: 14px 0 12px;
+  }
+
+  .hero-copy h1 { font-size: clamp(27px, 6vw, 38px); }
+  .hero-copy > p:not(.eyebrow) { margin: 6px 0; font-size: 13px; }
+  .hero-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .hero-tile:nth-child(1),
+  .hero-tile:nth-child(5) { grid-column: auto; }
+  .hero-tile { gap: 3px; font-size: 12px; }
+  .hero-tile .visual { min-height: 0; aspect-ratio: 2.4 / 1; }
+  .hero-tile .visual img { width: 100%; height: 100%; object-fit: cover; }
+}
+
 @media (max-width: 560px) {
   main,
   .admin-shell {
@@ -2733,6 +2765,8 @@ time {
   .field-grid {
     grid-template-columns: 1fr;
   }
+
+  .hero-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .search-box {
     grid-template-columns: 1fr;

@@ -440,7 +440,7 @@ function nationwideSearchLinks() {
     : (item.photos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/).map((tag) => tag.trim())))
     .filter((item) => item.value);
   const group = (title, entries, key) => `<section><h3>${title}</h3><div class="nationwide-search-links">${entries.length ? entries.map(({ value, count }) => `<a href="${nationwideSearchHref({ [key]: value })}">${escapeHtml(value)}<span>${count}</span></a>`).join("") : `<p class="empty-note">掲載後に表示されます。</p>`}</div></section>`;
-  return `<section class="section-block nationwide-search-section"><div class="section-heading"><p class="eyebrow">Nationwide Index</p><h2>全国から横断して探す</h2><p>都道府県をまたいで掲載を見つけられます。</p></div><div class="nationwide-search-grid">${group("メーカー別", makers, "maker")}${group("カテゴリ別", categories, "category")}${group("注目タグ別", tags, "tag")}</div></section>`;
+  return `<section class="section-block nationwide-search-section"><div class="section-heading"><p class="eyebrow">Nationwide Index</p><h2>全国から横断して探す</h2><p>都道府県をまたいで掲載を見つけられます。</p></div><div class="nationwide-search-grid">${group("メーカー別", makers, "maker")}${group("カテゴリ別", categories, "category")}${group("注目タグ別", tags, "tag")}</div><button class="nationwide-search-toggle" type="button" aria-expanded="false">もっと見る</button></section>`;
 }
 
 function entrySearchText(entry) {
@@ -968,6 +968,20 @@ function signalDetailNavigation(entry, allEntries) {
     ${signalNavItem("一覧へ戻る", "left", listHref, false, "is-list-return")}
     ${signalNavItem("次の信号機", "right", next ? `#entry/${encodeURIComponent(next.id)}` : "", !next)}
   </nav>`;
+}
+
+function bindNationwideSearchToggle() {
+  const section = document.querySelector(".nationwide-search-section");
+  const button = section?.querySelector(".nationwide-search-toggle");
+  if (!section || !button) return;
+  const hasHiddenOptions = Array.from(section.querySelectorAll(".nationwide-search-links"))
+    .some((group) => group.querySelectorAll("a").length > 3);
+  button.hidden = !hasHiddenOptions;
+  button.addEventListener("click", () => {
+    const expanded = section.classList.toggle("is-expanded");
+    button.setAttribute("aria-expanded", String(expanded));
+    button.textContent = expanded ? "閉じる" : "もっと見る";
+  });
 }
 
 function entryPage(id) {
@@ -1534,7 +1548,6 @@ function updateSocialMetadata() {
     ? (isDetailPage ? `${heading}｜信号機・道路標識の記録サイト` : `${heading} | ${siteSettings().siteTitle}`)
     : siteSettings().siteTitle);
   const summary = page.description || description || siteSettings().heroText;
-  const image = page.image || manifest.defaultImage || `${manifest.baseUrl || "https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/"}og-images/default.webp`;
   const url = page.url || `${manifest.baseUrl || "https://mlp-traffic-signal-site.mlp-traffic-signal-site.workers.dev/"}${location.pathname.replace(/^\//, "")}${location.search}`;
   document.title = title;
   setMetaContent('meta[property="og:site_name"]', "信号機・道路標識の記録サイト｜MLP Ch");
@@ -1542,11 +1555,9 @@ function updateSocialMetadata() {
   setMetaContent('meta[property="og:title"]', title);
   setMetaContent('meta[property="og:description"]', summary);
   setMetaContent('meta[property="og:url"]', url);
-  setMetaContent('meta[property="og:image"]', image);
-  setMetaContent('meta[name="twitter:card"]', "summary_large_image");
   setMetaContent('meta[name="twitter:title"]', title);
   setMetaContent('meta[name="twitter:description"]', summary);
-  setMetaContent('meta[name="twitter:image"]', image);
+  document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"], meta[name="twitter:card"]').forEach((meta) => meta.remove());
 }
 
 let shareToastTimer = 0;
@@ -1700,6 +1711,7 @@ function route() {
   bindSearchForms();
   bindAdvancedSearchForms();
   bindMoreUpdatesButton();
+  bindNationwideSearchToggle();
   updateSocialMetadata();
   addPageShareControl();
 }
