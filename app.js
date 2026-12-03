@@ -1601,6 +1601,24 @@ function bindMoreUpdatesButton() {
   }, { once: true });
 }
 
+function insertContentAd() {
+  const appRoot = document.querySelector("#app");
+  if (!appRoot || appRoot.querySelector(".content-ad")) return;
+  const homeCards = appRoot.querySelector(".entry-split");
+  const isHome = Boolean(homeCards && !appRoot.querySelector(".page-head"));
+  const anchor = isHome ? homeCards : appRoot.querySelector(".page-head") || homeCards;
+  if (!anchor) return;
+  const ad = document.createElement("aside");
+  ad.className = "content-ad";
+  ad.setAttribute("aria-label", "広告");
+  ad.innerHTML = '<span class="content-ad-label">PR</span><div class="content-ad-slot"></div>';
+  anchor.insertAdjacentElement("afterend", ad);
+  const script = document.createElement("script");
+  script.async = false;
+  script.src = "https://adm.shinobi.jp/s/4d25c13dba4ce7bdc0d06e670c7c4e4a";
+  ad.querySelector(".content-ad-slot").appendChild(script);
+}
+
 function route() {
   const byGenre = {
     signals: savedEntries().filter((entry) => data.prefectures.includes(entry.pref)),
@@ -1614,6 +1632,7 @@ function route() {
     }, "")
   ]));
   renderRouteContent();
+  insertContentAd();
   bindSearchForms();
   bindAdvancedSearchForms();
   bindMoreUpdatesButton();

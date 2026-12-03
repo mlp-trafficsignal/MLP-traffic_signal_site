@@ -2707,6 +2707,116 @@ time {
   }
 }
 
+.content-ad {
+  box-sizing: border-box;
+  width: min(760px, 100%);
+  max-width: 100%;
+  margin: 28px auto;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid #e1e5e2;
+  border-radius: 6px;
+  background: #fafbfa;
+  text-align: center;
+}
+
+.content-ad-label {
+  display: block;
+  margin: 0 0 6px;
+  color: #858c88;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.content-ad-slot,
+.content-ad-slot > * {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.content-ad-slot iframe,
+.content-ad-slot img {
+  max-width: 100%;
+}
+
+.public-detail .public-cover {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.public-detail .public-cover .entry-thumb {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  overflow: visible;
+  border-radius: 6px;
+}
+
+.public-detail .public-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  padding: 0;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.public-detail .detail-photo-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.public-detail .detail-photo-grid figure {
+  min-width: 0;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.public-detail .detail-photo-grid .zoomable-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: auto;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+}
+
+.public-detail .detail-photo-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.public-detail .detail-photo-grid .photo-placeholder {
+  display: grid;
+  width: 100%;
+  height: auto;
+  min-height: 130px;
+  aspect-ratio: auto;
+}
+
 .sign-image-drop {
   display: grid;
   gap: 8px;
