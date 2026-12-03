@@ -277,7 +277,7 @@ function imageThumb(src, className) {
 
 function zoomButton(src, label, imageMarkup) {
   if (!src) return imageMarkup;
-  return `<button class="zoomable-image" type="button" data-zoom-src="${src}" data-zoom-label="${label || "画像"}">${imageMarkup}</button>`;
+  return `<button class="zoomable-image" type="button" data-zoom-src="${escapeHtml(src)}" data-zoom-label="${escapeHtml(label || "画像")}">${imageMarkup}</button>`;
 }
 
 function breadcrumbs(items) {
@@ -1012,7 +1012,7 @@ function entryPage(id) {
     </section>
 
     <article class="public-detail">
-      <div class="public-cover">${imageThumb(entry.coverImage, "entry-thumb tone-0")}</div>
+      <div class="public-cover">${zoomButton(entry.coverImage, `${entry.title || "信号機"}（代表写真）`, imageThumb(entry.coverImage, "entry-thumb tone-0"))}</div>
       ${Object.entries(usageGroups).map(([usage, photos]) => `
         <section>
           ${usage ? `<h2>${escapeHtml(usage)}</h2>` : ""}
@@ -1160,8 +1160,8 @@ function signEntryPage(id) {
   const categoryNames = entry.categories || (entry.category ? [entry.category] : []);
   app.innerHTML = `<section class="page-head">${breadcrumbs([{ label: "トップ", href: "#home" }, { label: "道路標識", href: "#signs" }, { label: entry.title }])}<p class="eyebrow">${entry.prefecture || entry.pref || ""} / ${entry.area || ""} / ${[entry.legalClass, entry.legalNumber ? `(${entry.legalNumber})` : "", ...categoryNames].filter(Boolean).join(" / ") || "その他"}</p><h1>${entry.title}</h1><p>${entry.summary || ""}</p></section>
     <article class="public-detail">
-      ${entry.coverImage ? `<div class="public-cover"><img src="${entry.coverImage}" alt=""></div>` : ""}
-      ${(entry.photos || []).length ? `<section><h2>写真</h2><div class="detail-photo-grid">${entry.photos.map((photo) => `<figure><img src="${photo.image}" alt=""><figcaption><strong>${photo.name || "写真"}</strong>${photo.caption ? `<span>${photo.caption}</span>` : ""}</figcaption></figure>`).join("")}</div></section>` : ""}
+      ${entry.coverImage ? `<div class="public-cover">${zoomButton(entry.coverImage, `${entry.title || "道路標識"}（代表写真）`, `<img src="${entry.coverImage}" alt="">`)}</div>` : ""}
+      ${(entry.photos || []).length ? `<section><h2>写真</h2><div class="detail-photo-grid">${entry.photos.map((photo) => `<figure>${zoomButton(photo.image, photo.name || "写真", `<img src="${photo.image}" alt="">`)}<figcaption><strong>${photo.name || "写真"}</strong>${photo.caption ? `<span>${photo.caption}</span>` : ""}</figcaption></figure>`).join("")}</div></section>` : ""}
       <dl><div><dt>都道府県</dt><dd>${entry.prefecture || entry.pref || "未入力"}</dd></div><div><dt>法令上の種別・番号</dt><dd>${entry.legalClass ? `${entry.legalClass} / ${entry.legalNumber} ${entry.legalName || ""}` : "法定外・未選択"}</dd></div><div><dt>掲載分類</dt><dd>${categoryNames.join("、") || "未設定"}</dd></div><div><dt>地域</dt><dd>${entry.area || "未入力"}</dd></div><div><dt>メーカー</dt><dd>${entry.maker || "未入力"}</dd></div><div><dt>住所</dt><dd>${entry.address || "未入力"}</dd></div><div><dt>地図</dt><dd>${entry.map ? `<a href="${entry.map}" target="_blank" rel="noreferrer">地図を開く</a>` : "未入力"}</dd></div><div><dt>動画</dt><dd>${entry.video ? `<a href="${entry.video}" target="_blank" rel="noreferrer">動画を開く</a>` : "未入力"}</dd></div></dl>
       <section><h2>解説</h2><p>${entry.body || "解説はありません。"}</p></section>
     </article>
@@ -1364,33 +1364,100 @@ function bindFilterForms(query) {
   });
 }
 
+let lightboxState = null;
+
 function bindZoomableImages() {
   document.querySelectorAll("[data-zoom-src]").forEach((button) => {
-    button.addEventListener("click", () => openLightbox(button.dataset.zoomSrc, button.dataset.zoomLabel));
+    if (button.dataset.zoomBound) return;
+    button.dataset.zoomBound = "true";
+    button.addEventListener("click", () => {
+      const scope = button.closest(".public-detail")
+        || button.closest(".term-card")
+        || button.closest(".term-list")
+        || document.querySelector("#app");
+      const buttons = Array.from(scope.querySelectorAll("[data-zoom-src]"));
+      openLightbox(buttons, buttons.indexOf(button), button);
+    });
   });
   protectImages();
 }
 
-function openLightbox(src, label) {
-  const old = document.querySelector(".lightbox");
-  if (old) old.remove();
+function renderLightboxImage() {
+  if (!lightboxState) return;
+  const { lightbox, images, index } = lightboxState;
+  const image = images[index];
+  const img = lightbox.querySelector(".lightbox-image");
+  img.src = image.src;
+  img.alt = image.label;
+  lightbox.querySelector(".lightbox-caption").textContent = image.label;
+  lightbox.querySelector(".lightbox-count").textContent = `${index + 1} / ${images.length}`;
+  const multiple = images.length > 1;
+  lightbox.querySelector(".lightbox-prev").hidden = !multiple;
+  lightbox.querySelector(".lightbox-next").hidden = !multiple;
+  lightbox.querySelector(".lightbox-panel").setAttribute("aria-label", image.label);
+}
+
+function stepLightbox(amount) {
+  if (!lightboxState || lightboxState.images.length < 2) return;
+  const length = lightboxState.images.length;
+  lightboxState.index = (lightboxState.index + amount + length) % length;
+  renderLightboxImage();
+}
+
+function closeLightbox() {
+  if (!lightboxState) return;
+  const { lightbox, returnFocus } = lightboxState;
+  lightboxState = null;
+  lightbox.remove();
+  if (returnFocus?.isConnected) {
+    try { returnFocus.focus({ preventScroll: true }); } catch { returnFocus.focus(); }
+  }
+}
+
+function openLightbox(buttons, startIndex, returnFocus) {
+  if (!buttons.length || startIndex < 0) return;
+  closeLightbox();
+  const images = buttons.map((button) => ({
+    src: button.dataset.zoomSrc,
+    label: button.dataset.zoomLabel || "画像"
+  }));
   const lightbox = document.createElement("div");
   lightbox.className = "lightbox";
   lightbox.innerHTML = `
-    <div class="lightbox-panel" role="dialog" aria-modal="true" aria-label="${label || "画像"}">
+    <div class="lightbox-panel" role="dialog" aria-modal="true" aria-label="画像拡大表示">
       <button class="lightbox-close" type="button" aria-label="閉じる">閉じる</button>
-      <img src="${src}" alt="">
-      <p>${label || "画像"}</p>
+      <div class="lightbox-image-stage"><img class="lightbox-image" src="" alt=""></div>
+      <div class="lightbox-controls">
+        <button class="lightbox-nav lightbox-prev" type="button" aria-label="前の画像">前の画像</button>
+        <span class="lightbox-count" aria-live="polite"></span>
+        <button class="lightbox-nav lightbox-next" type="button" aria-label="次の画像">次の画像</button>
+      </div>
+      <p class="lightbox-caption"></p>
     </div>
   `;
   document.body.appendChild(lightbox);
+  lightboxState = { lightbox, images, index: startIndex, returnFocus, touchStart: null };
+  renderLightboxImage();
   lightbox.querySelector(".lightbox-close").focus();
-  protectImages();
+  lightbox.querySelector(".lightbox-prev").addEventListener("click", () => stepLightbox(-1));
+  lightbox.querySelector(".lightbox-next").addEventListener("click", () => stepLightbox(1));
   lightbox.addEventListener("click", (event) => {
-    if (event.target === lightbox || event.target.classList.contains("lightbox-close")) {
-      lightbox.remove();
-    }
+    if (event.target === lightbox || event.target.closest(".lightbox-close")) closeLightbox();
   });
+  const stage = lightbox.querySelector(".lightbox-image-stage");
+  stage.addEventListener("touchstart", (event) => {
+    const touch = event.changedTouches[0];
+    lightboxState.touchStart = { x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+  stage.addEventListener("touchend", (event) => {
+    if (!lightboxState?.touchStart) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - lightboxState.touchStart.x;
+    const dy = touch.clientY - lightboxState.touchStart.y;
+    lightboxState.touchStart = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) stepLightbox(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  protectImages();
 }
 
 function protectImages() {
@@ -1549,6 +1616,7 @@ function addPageShareControl() {
 }
 
 function renderRouteContent() {
+  if (lightboxState) closeLightbox();
   window.scrollTo(0, 0);
   applySiteSettings();
   updateCanonicalUrl();
@@ -1664,7 +1732,18 @@ document.querySelector("#randomSignalButton")?.addEventListener("click", () => {
   window.scrollTo(0, 0);
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") document.querySelector(".lightbox")?.remove();
+  if (!lightboxState) return;
+  if (event.key === "Escape") {
+    closeLightbox();
+    return;
+  }
+  if (event.key === "ArrowLeft" && lightboxState.images.length > 1) {
+    event.preventDefault();
+    stepLightbox(-1);
+  } else if (event.key === "ArrowRight" && lightboxState.images.length > 1) {
+    event.preventDefault();
+    stepLightbox(1);
+  }
 });
 loadFileData().then(() => {
   applySiteSettings();
