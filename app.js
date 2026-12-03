@@ -936,10 +936,10 @@ function linkedSignalSection(entries) {
 }
 
 function signalArrowIcon(direction, enabled = true) {
-  const fill = enabled ? "#00e088" : "#3a3a3a";
-  const arrow = `<polygon points="48,20 18,50 48,80 55.5,72.5 33,50 55.5,27.5"/><rect x="40" y="44.5" width="40" height="11"/>`;
+  const fill = enabled ? "#00eb8d" : "#3a3a3a";
+  const arrow = `<polygon points="49,14.5 13.5,50 49,85.5 55.7,78.8 26.9,50 55.7,21.2"/><rect x="41.5" y="45.25" width="44.5" height="9.5"/>`;
   return `<svg class="signal-arrow-lens${enabled ? " is-lit" : " is-off"}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <circle cx="50" cy="50" r="46" fill="#0a0a0a" stroke="#333333" stroke-width="3"/>
+    <circle cx="50" cy="50" r="47" fill="#050505"/>
     <g fill="${fill}" transform="${direction === "right" ? "rotate(180 50 50)" : ""}">${arrow}</g>
   </svg>`;
 }

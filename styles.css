@@ -391,24 +391,40 @@ main,
   border-radius: 8px;
   color: #fff;
   box-shadow: var(--shadow);
+  background-size: cover;
+  background-position: center;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.big-entry:hover,
+.big-entry:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, .2);
+}
+
+.big-entry:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
 }
 
 .big-entry span {
   font-size: clamp(34px, 6vw, 64px);
   font-weight: 900;
   line-height: 1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .72);
 }
 
 .big-entry strong {
   margin-top: 12px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .82);
 }
 
 .signal-entry {
-  background: linear-gradient(135deg, #174532, #2a9b68);
+  background-image: linear-gradient(90deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.28) 60%, rgba(0,0,0,0.10) 100%), url('images/banner/banner-signal.png');
 }
 
 .sign-entry {
-  background: linear-gradient(135deg, #8a2b2a, #d9a514);
+  background-image: linear-gradient(90deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.28) 60%, rgba(0,0,0,0.10) 100%), url('images/banner/banner-sign.png');
 }
 
 .term-entry-split {
@@ -2844,8 +2860,8 @@ time {
   text-decoration: none;
 }
 
-.signal-nav-item:hover .signal-arrow-lens,
-.signal-nav-item:focus-visible .signal-arrow-lens {
+.signal-nav-item:not(.is-disabled):hover .signal-arrow-lens.is-lit,
+.signal-nav-item:not(.is-disabled):focus-visible .signal-arrow-lens.is-lit {
   filter: drop-shadow(0 0 4px #00d884) drop-shadow(0 0 8px rgba(16, 232, 152, .55));
 }
 
