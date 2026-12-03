@@ -30,8 +30,8 @@ const fileDataSources = {
 };
 
 const defaultSiteSettings = {
-  siteTitle: "信号機・道路標識の記録サイト｜MLP Ch",
-  siteSubtitle: "信号機・道路標識アーカイブ",
+  siteTitle: "交通信号機・道路標識記録サイト",
+  siteSubtitle: "MLP Ch / 信号機 ❘ 信号機・道路標識記録サイト",
   heroEyebrow: "",
   heroTitle: "全国各地の信号機・道路標識アーカイブ",
   heroText: "都道府県・メーカー・カテゴリから、現地撮影した写真と解説を探せる記録図鑑です。",
@@ -651,7 +651,7 @@ function home(mapMode = "signals") {
           <div class="hero-slideshow-controls"${heroItems.length < 2 ? " hidden" : ""}>
             <button class="hero-slide-arrow" type="button" data-hero-prev aria-label="前のピックアップ画像">${signalArrowIcon("left")}</button>
             <div class="hero-slide-dots" aria-label="画像を選択">
-              ${heroItems.map((_, index) => `<button type="button" data-hero-dot="${index}" aria-label="${index + 1}枚目を表示" aria-current="${index === 0 ? "true" : "false"}">${index === 0 ? "●" : "○"}</button>`).join("")}
+              ${heroItems.map((_, index) => `<button type="button" data-hero-dot="${index}" aria-label="${index + 1}枚目を表示" aria-current="${index === 0 ? "true" : "false"}"><span aria-hidden="true"></span></button>`).join("")}
             </div>
             <button class="hero-slide-arrow" type="button" data-hero-next aria-label="次のピックアップ画像">${signalArrowIcon("right")}</button>
           </div>
@@ -1717,7 +1717,6 @@ function bindHeroSlideshow() {
     dots.forEach((dot, index) => {
       const active = index === current;
       dot.setAttribute("aria-current", String(active));
-      dot.textContent = active ? "●" : "○";
     });
     if (manual) pauseUntil = Date.now() + 7000;
   };

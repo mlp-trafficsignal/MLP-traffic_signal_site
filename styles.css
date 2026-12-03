@@ -267,8 +267,8 @@ main,
   grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
   gap: 34px;
   align-items: center;
-  min-height: 74vh;
-  padding: 48px 0 28px;
+  min-height: 0;
+  padding: 20px 0;
 }
 
 .hero-copy h1,
@@ -343,13 +343,13 @@ main,
 .hero-slide[hidden] { display: none; }
 .hero-slide.is-entering { animation: hero-slide-enter 320ms ease both; }
 .hero-slide .hero-tile { display: grid; width: 100%; grid-column: auto; }
-.hero-slide .image-visual { display: block; min-height: 0; overflow: hidden; }
+.hero-slide .image-visual { display: block; width: min(100%, 460px); min-height: 0; margin: 0 auto; overflow: hidden; }
 .hero-slide .image-visual img {
   display: block;
   width: 100%;
   height: auto;
   min-height: 0;
-  max-height: min(48vh, 520px);
+  max-height: min(42vh, 460px);
   object-fit: contain;
 }
 @keyframes hero-slide-enter {
@@ -366,27 +366,30 @@ main,
 .hero-slideshow-controls[hidden] { display: none; }
 .hero-slide-arrow {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--panel);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   cursor: pointer;
 }
-.hero-slide-arrow .signal-arrow-lens { width: 30px; height: 30px; flex-basis: 30px; }
+.hero-slide-arrow .signal-arrow-lens { width: 30px; height: 30px; flex-basis: 30px; border-radius: 50%; object-fit: cover; }
 .hero-slide-dots { display: flex; align-items: center; justify-content: center; gap: 4px; }
 .hero-slide-dots button {
   min-width: 30px;
   min-height: 34px;
-  padding: 2px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
   cursor: pointer;
-  font-size: 14px;
 }
-.hero-slide-dots button[aria-current="true"] { color: var(--green); }
+.hero-slide-dots button span { display: block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #cccccc; }
+.hero-slide-dots button[aria-current="true"] span { background: #00a86b; }
 .hero-slide-arrow:focus-visible,
 .hero-slide-dots button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
