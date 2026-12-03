@@ -3067,7 +3067,23 @@ time {
 .signal-nav-item:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
 .signal-nav-item.is-disabled { color: var(--muted); cursor: not-allowed; }
 .signal-nav-item.is-list-return { background: #f7faf7; }
-.signal-arrow-lens { display: block; flex: 0 0 36px; width: 36px; height: 36px; transition: filter 140ms ease; }
+.signal-arrow-lens {
+  display: block;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+.signal-arrow-lens.is-right { transform: rotate(180deg); }
+.signal-arrow-lens.is-off { filter: grayscale(100%) opacity(0.35); }
+.signal-nav-item:not(.is-disabled):hover .signal-arrow-lens.is-right,
+.signal-nav-item:not(.is-disabled):focus-visible .signal-arrow-lens.is-right { transform: rotate(180deg) scale(1.06); }
+.signal-nav-item:not(.is-disabled):hover .signal-arrow-lens.is-left,
+.signal-nav-item:not(.is-disabled):focus-visible .signal-arrow-lens.is-left { transform: scale(1.06); }
+.lightbox-nav:hover .signal-arrow-lens.is-right,
+.lightbox-nav:focus-visible .signal-arrow-lens.is-right { transform: rotate(180deg) scale(1.06); }
 
 .share-toast {
   position: fixed;

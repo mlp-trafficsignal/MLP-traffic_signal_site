@@ -433,9 +433,9 @@ function nationwideSearchLinks() {
     items.forEach((item) => valueForItem(item).filter(Boolean).forEach((value) => counts.set(value, (counts.get(value) || 0) + 1)));
     return Array.from(counts, ([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ja")).slice(0, 8);
   };
-  const makers = topValues(null, (item) => item.genre === "signals" ? [item.maker || item.nameplateMaker] : [item.maker]);
-  const categories = topValues(null, (item) => item.genre === "signals" ? entryCategories(item) : [...(item.categories || (item.category ? [item.category] : [])), item.legalClass]);
-  const tags = topValues(null, (item) => item.genre === "signals"
+  const makers = topValues((item) => item.genre === "signals" ? [item.maker || item.nameplateMaker] : [item.maker]);
+  const categories = topValues((item) => item.genre === "signals" ? entryCategories(item) : [...(item.categories || (item.category ? [item.category] : [])), item.legalClass]);
+  const tags = topValues((item) => item.genre === "signals"
     ? (item.detailPhotos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/).map((tag) => tag.trim()))
     : (item.photos || []).flatMap((photo) => String(photo.tags || "").split(/[,、]/).map((tag) => tag.trim())))
     .filter((item) => item.value);
@@ -936,12 +936,8 @@ function linkedSignalSection(entries) {
 }
 
 function signalArrowIcon(direction, enabled = true) {
-  const fill = enabled ? "#00eb8d" : "#3a3a3a";
-  const arrow = `<polygon points="49,14.5 13.5,50 49,85.5 55.7,78.8 26.9,50 55.7,21.2"/><rect x="41.5" y="45.25" width="44.5" height="9.5"/>`;
-  return `<svg class="signal-arrow-lens${enabled ? " is-lit" : " is-off"}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <circle cx="50" cy="50" r="47" fill="#050505"/>
-    <g fill="${fill}" transform="${direction === "right" ? "rotate(180 50 50)" : ""}">${arrow}</g>
-  </svg>`;
+  const facing = direction === "right" ? "is-right" : "is-left";
+  return `<img class="signal-arrow-lens ${facing}${enabled ? " is-lit" : " is-off"}" src="images/banner/arrow-left.png.png" alt="" aria-hidden="true" draggable="false">`;
 }
 
 function signalNavItem(label, direction, href, disabled = false, extraClass = "") {
