@@ -1426,12 +1426,12 @@ function openLightbox(buttons, startIndex, returnFocus) {
   lightbox.innerHTML = `
     <div class="lightbox-panel" role="dialog" aria-modal="true" aria-label="画像拡大表示">
       <button class="lightbox-close" type="button" aria-label="閉じる">閉じる</button>
-      <div class="lightbox-image-stage"><img class="lightbox-image" src="" alt=""></div>
-      <div class="lightbox-controls">
-        <button class="lightbox-nav lightbox-prev" type="button" aria-label="前の画像">前の画像</button>
-        <span class="lightbox-count" aria-live="polite"></span>
-        <button class="lightbox-nav lightbox-next" type="button" aria-label="次の画像">次の画像</button>
+      <div class="lightbox-viewer">
+        <button class="lightbox-nav lightbox-prev" type="button" aria-label="前の画像" title="前の画像">${signalArrowIcon("left")}</button>
+        <div class="lightbox-image-stage"><img class="lightbox-image" src="" alt=""></div>
+        <button class="lightbox-nav lightbox-next" type="button" aria-label="次の画像" title="次の画像">${signalArrowIcon("right")}</button>
       </div>
+      <div class="lightbox-controls"><span class="lightbox-count" aria-live="polite"></span></div>
       <p class="lightbox-caption"></p>
     </div>
   `;
