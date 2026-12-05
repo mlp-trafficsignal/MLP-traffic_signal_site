@@ -321,6 +321,11 @@ function visualCard(item, label = "") {
     </a>`;
 }
 
+function cardTitleMarkup(title) {
+  const safeTitle = escapeHtml(title || "タイトル未入力");
+  return `<span class="card-title-track"><span>${safeTitle}</span><span aria-hidden="true">${safeTitle}</span></span>`;
+}
+
 function updateCards() {
   const published = savedEntries().map((entry) => ({
     title: entry.title,
@@ -351,7 +356,7 @@ function updateCards() {
       ${updateCardImage(item)}
       <div>
         <p class="meta">${item.kind} / ${item.pref}</p>
-        <h3>${item.title}</h3>
+        <h3 class="card-title-viewport">${cardTitleMarkup(item.title)}</h3>
         <p>${item.category}${item.maker ? ` / ${item.maker}` : ""}</p>
         <time>${item.date}</time>
       </div>
@@ -555,7 +560,7 @@ function entryCard(entry) {
       <div>
         <p class="meta">${entry.pref || "都道府県未入力"} / ${makerDisplay(entry)}</p>
         <div class="entry-title-row">
-          <h3>${entry.title || "タイトル未入力"}</h3>
+          <h3 class="card-title-viewport">${cardTitleMarkup(entry.title)}</h3>
           ${entryStampMarkup(entry.stamp)}
           ${newEntryBadge(entry, "signals")}
         </div>
@@ -739,6 +744,31 @@ function signals() {
     return result;
   }, {});
   const prefImageSettings = prefImages();
+  const regions = [
+    { name: "北海道・東北", prefectures: ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県"] },
+    { name: "関東", prefectures: ["茨城県", "栃木県", "群馬県", "埼玉県", "千葉県", "東京都", "神奈川県"] },
+    { name: "中部", prefectures: ["新潟県", "富山県", "石川県", "福井県", "山梨県", "長野県", "岐阜県", "静岡県", "愛知県"] },
+    { name: "近畿", prefectures: ["三重県", "滋賀県", "京都府", "大阪府", "兵庫県", "奈良県", "和歌山県"] },
+    { name: "中国", prefectures: ["鳥取県", "島根県", "岡山県", "広島県", "山口県"] },
+    { name: "四国", prefectures: ["徳島県", "香川県", "愛媛県", "高知県"] },
+    { name: "九州・沖縄", prefectures: ["福岡県", "佐賀県", "長崎県", "熊本県", "大分県", "宮崎県", "鹿児島県", "沖縄県"] }
+  ];
+  const prefectureCards = regions.map((region) => {
+    const cards = region.prefectures.filter((pref) => data.prefectures.includes(pref));
+    if (!cards.length) return "";
+    return `<section class="prefecture-region" aria-label="${region.name}">
+      <div class="section-heading"><h3>${region.name}</h3></div>
+      <div class="pref-grid">${cards.map((pref) => {
+        const index = data.prefectures.indexOf(pref);
+        const entry = entriesByPref[pref];
+        const cover = prefImageSettings[pref]?.cover;
+        return `<a class="pref-card" href="#pref/${encodeURIComponent(pref)}">
+          ${imageThumb(cover?.image || entry?.coverImage, `pref-image tone-${index % 5}`)}
+          <span>${pref}</span>
+        </a>`;
+      }).join("")}</div>
+    </section>`;
+  }).join("");
   app.innerHTML = `
     <section class="page-head">
       ${breadcrumbs([{ label: "トップ", href: "#home" }, { label: "信号機" }])}
@@ -754,17 +784,7 @@ function signals() {
         <h2>都道府県から探す</h2>
         <p>${settings.signalsPrefListText}</p>
       </div>
-      <div class="pref-grid">
-        ${data.prefectures.map((pref, index) => {
-          const entry = entriesByPref[pref];
-          const cover = prefImageSettings[pref]?.cover;
-          return `
-          <a class="pref-card" href="#pref/${encodeURIComponent(pref)}">
-            ${imageThumb(cover?.image || entry?.coverImage, `pref-image tone-${index % 5}`)}
-            <span>${pref}</span>
-          </a>`;
-        }).join("")}
-      </div>
+      ${prefectureCards}
     </section>
 
     <section class="section-block">
@@ -872,7 +892,7 @@ function categoryPage(pref, cat) {
                   <div>
                     <p class="meta">${pref} / ${entry ? makerDisplay(entry) : maker}</p>
                   <div class="entry-title-row">
-                    <h3>${entry?.title || `${cat} サンプル ${n + 1}`}</h3>
+                    <h3 class="card-title-viewport">${cardTitleMarkup(entry?.title || `${cat} サンプル ${n + 1}`)}</h3>
                     ${entry ? entryStampMarkup(entry.stamp) : ""}
                   </div>
                   ${entry ? `<p class="location-line">${entry.city || "市区町村未入力"} / ${intersectionText(entry)}</p>` : ""}
@@ -1119,7 +1139,7 @@ function signCard(entry) {
   const imageSet = Array.isArray(entry.cardImages) && entry.cardImages.length ? entry.cardImages : (entry.coverImage ? [entry.coverImage] : []);
   return `<a class="entry-card" href="#sign-entry/${encodeURIComponent(entry.id)}">
     ${signCardMedia(imageSet)}
-    <div><p class="meta">${entry.prefecture || entry.pref || "都道府県未設定"}${entry.area ? ` / ${entry.area}` : ""} / ${classification || "その他"}</p><div class="entry-title-row"><h3>${entry.title || "名称未入力"}</h3>${newEntryBadge(entry, "signs")}</div><p>${entry.summary || ""}</p></div>
+    <div><p class="meta">${entry.prefecture || entry.pref || "都道府県未設定"}${entry.area ? ` / ${entry.area}` : ""} / ${classification || "その他"}</p><div class="entry-title-row"><h3 class="card-title-viewport">${cardTitleMarkup(entry.title || "名称未入力")}</h3>${newEntryBadge(entry, "signs")}</div><p>${entry.summary || ""}</p></div>
   </a>`;
 }
 
@@ -1688,6 +1708,31 @@ function bindMoreUpdatesButton() {
   }, { once: true });
 }
 
+function setupCardTitleMarquees(root = document.querySelector("#app")) {
+  if (!root) return;
+  root.querySelectorAll(".card-title-viewport").forEach((title) => {
+    const track = title.querySelector(".card-title-track");
+    const text = track?.firstElementChild;
+    if (!track || !text) return;
+    const overflowing = text.getBoundingClientRect().width > title.clientWidth + 1;
+    title.classList.toggle("is-marquee", overflowing);
+    if (overflowing) {
+      const distance = text.getBoundingClientRect().width + 24;
+      track.style.setProperty("--marquee-distance", `${distance}px`);
+      track.style.setProperty("--marquee-duration", `${Math.min(24, Math.max(8, distance / 22))}s`);
+    } else {
+      track.style.removeProperty("--marquee-distance");
+      track.style.removeProperty("--marquee-duration");
+    }
+  });
+}
+
+let cardTitleResizeTimer = 0;
+window.addEventListener("resize", () => {
+  window.clearTimeout(cardTitleResizeTimer);
+  cardTitleResizeTimer = window.setTimeout(() => setupCardTitleMarquees(), 120);
+});
+
 let heroSlideshowTimer = 0;
 function bindHeroSlideshow() {
   if (heroSlideshowTimer) window.clearInterval(heroSlideshowTimer);
@@ -1793,6 +1838,7 @@ function renderCurrentRoute() {
     }, "")
   ]));
   renderRouteContent();
+  setupCardTitleMarquees();
   insertContentAd();
   bindSearchForms();
   bindAdvancedSearchForms();

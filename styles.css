@@ -847,6 +847,38 @@ main,
   font-size: 17px;
 }
 
+.card-title-viewport {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.card-title-track {
+  display: inline-flex;
+  width: max-content;
+  gap: 24px;
+  white-space: nowrap;
+}
+
+.card-title-viewport.is-marquee .card-title-track {
+  animation: card-title-marquee var(--marquee-duration, 14s) linear infinite;
+}
+
+.card-title-viewport.is-marquee:hover .card-title-track,
+.card-title-viewport.is-marquee:focus-within .card-title-track {
+  animation-play-state: paused;
+}
+
+@keyframes card-title-marquee {
+  to { transform: translateX(calc(-1 * var(--marquee-distance, 0px))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-title-viewport.is-marquee .card-title-track { animation: none; }
+}
+
 .entry-title-row {
   display: flex;
   align-items: flex-start;
@@ -960,6 +992,10 @@ time {
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
 }
+
+.prefecture-region + .prefecture-region { margin-top: 24px; }
+.prefecture-region > .section-heading { margin-bottom: 10px; }
+.prefecture-region > .section-heading h3 { margin: 0; font-size: 20px; }
 
 .pref-card {
   overflow: hidden;
