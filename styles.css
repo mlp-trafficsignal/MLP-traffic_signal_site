@@ -853,6 +853,11 @@ main,
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  text-overflow: clip;
 }
 
 .card-title-track {
@@ -860,6 +865,17 @@ main,
   width: max-content;
   gap: 24px;
   white-space: nowrap;
+}
+
+.card-title-track > span {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
 }
 
 .card-title-viewport.is-marquee .card-title-track {
@@ -872,7 +888,7 @@ main,
 }
 
 @keyframes card-title-marquee {
-  to { transform: translateX(calc(-1 * var(--marquee-distance, 0px))); }
+  to { transform: translateX(var(--marquee-shift, 0px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1909,7 +1925,7 @@ time {
 }
 
 .photo-chip-row span,
-.entry-card span {
+.entry-card > div:last-child > span {
   display: inline-flex;
   align-items: center;
   min-height: 30px;
@@ -2867,11 +2883,16 @@ time {
 
   .pref-grid,
   .pickup-row,
-  .card-grid,
-  .update-grid,
   .sign-catalog-grid {
     grid-template-columns: repeat(3, 1fr);
     gap: 6px;
+    align-items: start;
+  }
+
+  .card-grid,
+  .update-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
     align-items: start;
   }
 
@@ -2891,8 +2912,6 @@ time {
 
   .pref-grid .image-thumb,
   .pickup-row .image-thumb,
-  .card-grid .image-thumb,
-  .update-grid .image-thumb,
   .sign-catalog-tile > img {
     min-height: 0;
     height: auto;
@@ -2901,11 +2920,7 @@ time {
 
   .pref-grid .image-thumb img,
   .pickup-row .image-thumb img,
-  .card-grid .image-thumb img,
-  .update-grid .image-thumb img,
-  .sign-catalog-tile > img,
-  .card-grid .sign-card-main-image,
-  .card-grid .sign-card-thumbnails img {
+  .sign-catalog-tile > img {
     display: block;
     width: 100%;
     height: auto;
@@ -2913,6 +2928,47 @@ time {
     max-height: none;
     aspect-ratio: auto;
     object-fit: contain;
+  }
+
+  .card-grid .entry-card,
+  .update-grid .update-card { min-width: 0; }
+
+  .card-grid .image-thumb,
+  .update-grid .image-thumb {
+    height: 130px;
+    min-height: 0;
+    aspect-ratio: auto;
+    background: #f4f4f4;
+  }
+
+  .card-grid .image-thumb img,
+  .update-grid .image-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    object-fit: contain;
+    background-color: #f4f4f4;
+  }
+
+  .card-grid .sign-card-gallery {
+    height: 130px;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-rows: minmax(0, 1fr) 42px;
+    background: #f4f4f4;
+  }
+
+  .card-grid .sign-card-gallery.has-thumbnails { grid-template-rows: minmax(0, 1fr) 42px; }
+  .card-grid .sign-card-gallery:not(.has-thumbnails) { grid-template-rows: minmax(0, 1fr); }
+  .card-grid .sign-card-main-image,
+  .card-grid .sign-card-thumbnails img {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    background-color: #f4f4f4;
   }
 }
 
@@ -2934,9 +2990,10 @@ time {
 
   .pref-grid,
   .pickup-row,
-  .card-grid,
-  .update-grid,
   .sign-catalog-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: start; }
+
+  .card-grid,
+  .update-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
 
   .search-box {
     grid-template-columns: 1fr;
@@ -3348,3 +3405,56 @@ time {
   .sign-law-list article > img, .sign-law-placeholder { width: 64px; }
   .sign-card-main-image { height: auto; aspect-ratio: 16 / 10; }
 }
+
+.card-grid .image-thumb,
+.update-grid .image-thumb {
+  height: 180px;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: #f4f4f4;
+}
+
+.card-grid .image-thumb img,
+.update-grid .image-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  object-fit: contain;
+  background-color: #f4f4f4;
+}
+
+.card-grid .sign-card-gallery {
+  height: 180px;
+  min-height: 0;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+  background: #f4f4f4;
+}
+
+.card-grid .sign-card-gallery.has-thumbnails { grid-template-rows: minmax(0, 1fr) 42px; }
+.card-grid .sign-card-main-image,
+.card-grid .sign-card-thumbnails img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  background-color: #f4f4f4;
+}
+
+@media (max-width: 768px) {
+  #app .card-grid,
+  #app .update-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  #app .pref-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  #app .card-grid .image-thumb,
+  #app .update-grid .image-thumb,
+  #app .card-grid .sign-card-gallery { height: 130px; }
+}
+
+.card-title-viewport { border: 0 !important; border-radius: 0 !important; }
+.card-title-track > span { padding: 0 !important; border-radius: 0 !important; background: none !important; color: inherit !important; }

@@ -1146,7 +1146,7 @@ function signCard(entry) {
 function signCardMedia(images) {
   if (!images.length) return placeholderThumb("entry-thumb tone-0");
   const visible = images.slice(0, 4);
-  return `<div class="sign-card-gallery"><img class="sign-card-main-image" src="${images[0]}" alt="">${visible.length > 1 ? `<div class="sign-card-thumbnails">${visible.slice(1).map((image) => `<img src="${image}" alt="">`).join("")}${images.length > visible.length ? `<span>+${images.length - visible.length}</span>` : ""}</div>` : ""}</div>`;
+  return `<div class="sign-card-gallery${visible.length > 1 ? " has-thumbnails" : ""}"><img class="sign-card-main-image" src="${images[0]}" alt="">${visible.length > 1 ? `<div class="sign-card-thumbnails">${visible.slice(1).map((image) => `<img src="${image}" alt="">`).join("")}${images.length > visible.length ? `<span>+${images.length - visible.length}</span>` : ""}</div>` : ""}</div>`;
 }
 
 function signCatalogHome() {
@@ -1714,14 +1714,21 @@ function setupCardTitleMarquees(root = document.querySelector("#app")) {
     const track = title.querySelector(".card-title-track");
     const text = track?.firstElementChild;
     if (!track || !text) return;
-    const overflowing = text.getBoundingClientRect().width > title.clientWidth + 1;
+    const textWidth = text.getBoundingClientRect().width;
+    if (!title.clientWidth) {
+      title.classList.remove("is-marquee");
+      track.style.removeProperty("--marquee-shift");
+      track.style.removeProperty("--marquee-duration");
+      return;
+    }
+    const overflowing = textWidth > title.clientWidth + 1;
     title.classList.toggle("is-marquee", overflowing);
     if (overflowing) {
-      const distance = text.getBoundingClientRect().width + 24;
-      track.style.setProperty("--marquee-distance", `${distance}px`);
+      const distance = textWidth + 24;
+      track.style.setProperty("--marquee-shift", `-${distance}px`);
       track.style.setProperty("--marquee-duration", `${Math.min(24, Math.max(8, distance / 22))}s`);
     } else {
-      track.style.removeProperty("--marquee-distance");
+      track.style.removeProperty("--marquee-shift");
       track.style.removeProperty("--marquee-duration");
     }
   });
