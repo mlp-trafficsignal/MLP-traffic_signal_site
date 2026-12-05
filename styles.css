@@ -833,7 +833,9 @@ main,
 }
 
 .update-card {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .update-card > div:last-child,
@@ -860,39 +862,27 @@ main,
   text-overflow: clip;
 }
 
-.card-title-track {
-  display: inline-flex;
-  width: max-content;
-  gap: 24px;
+.card-title-text {
+  display: inline-block;
+  max-width: none;
   white-space: nowrap;
 }
 
-.card-title-track > span {
-  display: block;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
+.card-title-viewport.is-marquee .card-title-text {
+  animation: card-title-marquee var(--marquee-duration, 12s) ease-in-out infinite alternate;
 }
 
-.card-title-viewport.is-marquee .card-title-track {
-  animation: card-title-marquee var(--marquee-duration, 14s) linear infinite;
-}
-
-.card-title-viewport.is-marquee:hover .card-title-track,
-.card-title-viewport.is-marquee:focus-within .card-title-track {
+.card-title-viewport.is-marquee:hover .card-title-text {
   animation-play-state: paused;
 }
 
 @keyframes card-title-marquee {
+  from { transform: translateX(0); }
   to { transform: translateX(var(--marquee-shift, 0px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card-title-viewport.is-marquee .card-title-track { animation: none; }
+  .card-title-viewport.is-marquee .card-title-text { animation: none; }
 }
 
 .entry-title-row {
@@ -1133,13 +1123,16 @@ time {
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
+  align-items: start;
 }
 
 .entry-card {
-  display: grid;
-  grid-template-columns: 180px 1fr;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
 }
 
 .site-footer {
@@ -3406,41 +3399,71 @@ time {
   .sign-card-main-image { height: auto; aspect-ratio: 16 / 10; }
 }
 
+.card-grid,
+.update-grid { align-items: start; }
+
+.card-grid .entry-card > div:last-child,
+.update-grid .update-card > div:last-child,
+#cardPreview .entry-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+}
+
+.card-grid .entry-card > div:last-child > *,
+.update-grid .update-card > div:last-child > *,
+#cardPreview .entry-card > div:last-child > * { margin-top: 0; margin-bottom: 0; }
+
+.card-grid .entry-card,
+.update-grid .update-card { min-width: 0; }
+
 .card-grid .image-thumb,
-.update-grid .image-thumb {
-  height: 180px;
+.update-grid .image-thumb,
+.card-grid .sign-card-gallery {
+  display: block;
+  width: 100%;
+  height: auto !important;
   min-height: 0;
+  max-height: none;
   aspect-ratio: auto;
-  background: #f4f4f4;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .card-grid .image-thumb img,
-.update-grid .image-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-height: none;
-  object-fit: contain;
-  background-color: #f4f4f4;
-}
-
-.card-grid .sign-card-gallery {
-  height: 180px;
-  min-height: 0;
-  overflow: hidden;
-  grid-template-rows: minmax(0, 1fr);
-  background: #f4f4f4;
-}
-
-.card-grid .sign-card-gallery.has-thumbnails { grid-template-rows: minmax(0, 1fr) 42px; }
+.update-grid .image-thumb img,
 .card-grid .sign-card-main-image,
 .card-grid .sign-card-thumbnails img {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: auto !important;
   min-height: 0;
-  object-fit: contain;
-  background-color: #f4f4f4;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  padding: 0;
+  object-fit: unset;
+}
+
+#cardPreview .preview-card > img {
+  display: block;
+  width: 100%;
+  height: auto !important;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  margin: 0;
+  object-fit: unset;
+}
+
+.card-grid .sign-card-thumbnails {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
 }
 
 @media (max-width: 768px) {
@@ -3451,10 +3474,6 @@ time {
   }
 
   #app .pref-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  #app .card-grid .image-thumb,
-  #app .update-grid .image-thumb,
-  #app .card-grid .sign-card-gallery { height: 130px; }
 }
 
 .card-title-viewport { border: 0 !important; border-radius: 0 !important; }
-.card-title-track > span { padding: 0 !important; border-radius: 0 !important; background: none !important; color: inherit !important; }

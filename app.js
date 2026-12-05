@@ -322,8 +322,7 @@ function visualCard(item, label = "") {
 }
 
 function cardTitleMarkup(title) {
-  const safeTitle = escapeHtml(title || "タイトル未入力");
-  return `<span class="card-title-track"><span>${safeTitle}</span><span aria-hidden="true">${safeTitle}</span></span>`;
+  return `<span class="card-title-text">${escapeHtml(title || "タイトル未入力")}</span>`;
 }
 
 function updateCards() {
@@ -1705,31 +1704,31 @@ function bindMoreUpdatesButton() {
   button.addEventListener("click", () => {
     grid.classList.add("show-all");
     button.remove();
+    setupCardTitleMarquees();
   }, { once: true });
 }
 
 function setupCardTitleMarquees(root = document.querySelector("#app")) {
   if (!root) return;
   root.querySelectorAll(".card-title-viewport").forEach((title) => {
-    const track = title.querySelector(".card-title-track");
-    const text = track?.firstElementChild;
-    if (!track || !text) return;
+    const text = title.querySelector(".card-title-text");
+    if (!text) return;
     const textWidth = text.getBoundingClientRect().width;
     if (!title.clientWidth) {
       title.classList.remove("is-marquee");
-      track.style.removeProperty("--marquee-shift");
-      track.style.removeProperty("--marquee-duration");
+      text.style.removeProperty("--marquee-shift");
+      text.style.removeProperty("--marquee-duration");
       return;
     }
-    const overflowing = textWidth > title.clientWidth + 1;
+    const distance = Math.max(0, textWidth - title.clientWidth);
+    const overflowing = distance > 1;
     title.classList.toggle("is-marquee", overflowing);
     if (overflowing) {
-      const distance = textWidth + 24;
-      track.style.setProperty("--marquee-shift", `-${distance}px`);
-      track.style.setProperty("--marquee-duration", `${Math.min(24, Math.max(8, distance / 22))}s`);
+      text.style.setProperty("--marquee-shift", `-${distance}px`);
+      text.style.setProperty("--marquee-duration", `${Math.min(20, Math.max(6, distance / 20))}s`);
     } else {
-      track.style.removeProperty("--marquee-shift");
-      track.style.removeProperty("--marquee-duration");
+      text.style.removeProperty("--marquee-shift");
+      text.style.removeProperty("--marquee-duration");
     }
   });
 }
