@@ -602,6 +602,7 @@ function home(mapMode = "signals") {
     chugoku: "#c53d43", shikoku: "#e95295", kyushu: "#c53d43", okinawa: "#e95295"
   };
   const registeredEntries = mapEntries.filter((entry) => data.prefectures.includes(mapPref(entry)));
+  const registeredPrefectureCount = new Set(registeredEntries.map(mapPref)).size;
   const entriesByPref = new Map(data.prefectures.map((pref) => [pref, registeredEntries.filter((entry) => mapPref(entry) === pref)]));
   const latestDate = registeredEntries.reduce((latest, entry) => {
     const date = String(entry.updatedAt || "").slice(0, 10);
@@ -684,7 +685,7 @@ function home(mapMode = "signals") {
             <a href="#home/map/signs"${showSigns ? ' aria-current="page"' : ""}>道路標識</a>
           </nav>
         </div>
-        <p>現在 ${registeredEntries.length} / 47 都道府県 公開中（全${mapEntries.length}件）</p>
+        <p>現在 ${registeredPrefectureCount} / 47 都道府県 公開中（全${mapEntries.length}件）</p>
         <p>最新更新の都道府県：<strong>${escapeHtml(latestPrefText)}</strong>${latestDate ? `（${latestDate.replace(/-/g, ".")}）` : ""}</p>
       </div>
       <svg class="prefecture-map-svg" viewBox="0 0 530 460" role="group" aria-label="47都道府県 ブロック日本地図" style="width: 100%; max-width: 760px; height: auto; display: block; margin: 0 auto;">${prefectureTiles}</svg>
@@ -1819,7 +1820,7 @@ function insertContentAd() {
   const ad = document.createElement("aside");
   ad.className = "content-ad";
   ad.setAttribute("aria-label", "広告");
-  ad.innerHTML = '<span class="content-ad-label">PR</span><div class="content-ad-slot"></div>';
+  ad.innerHTML = '<span class="content-ad-label">広告</span><div class="content-ad-slot"></div>';
   anchor.insertAdjacentElement("afterend", ad);
   const script = document.createElement("script");
   script.async = false;
