@@ -280,6 +280,51 @@ function zoomButton(src, label, imageMarkup) {
   return `<button class="zoomable-image" type="button" data-zoom-src="${escapeHtml(src)}" data-zoom-label="${escapeHtml(label || "画像")}">${imageMarkup}</button>`;
 }
 
+function youtubeVideoId(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    const host = url.hostname.toLowerCase();
+    let id = "";
+    if (host === "youtu.be") {
+      id = url.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"].includes(host)) {
+      if (url.pathname === "/watch") {
+        id = url.searchParams.get("v") || "";
+      } else {
+        id = url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1] || "";
+      }
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
+  } catch {
+    return "";
+  }
+}
+
+function videoLinkMarkup(value, title = "") {
+  const url = String(value || "").trim();
+  const safeUrl = escapeHtml(url);
+  const videoId = youtubeVideoId(url);
+  const thumbnail = videoId
+    ? `<a class="youtube-thumbnail-link" href="${safeUrl}" target="_blank" rel="noopener noreferrer" aria-label="YouTubeで動画を見る"><img class="youtube-thumbnail-image" src="https://img.youtube.com/vi/${videoId}/maxresdefault.jpg" data-youtube-fallback="https://img.youtube.com/vi/${videoId}/hqdefault.jpg" alt="${escapeHtml(title || "YouTube動画")} のサムネイル" loading="lazy"><span class="youtube-play-overlay" aria-hidden="true">▶</span></a>`
+    : "";
+  return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">動画を開く</a>${thumbnail}`;
+}
+
+function bindYoutubeThumbnails(root = document) {
+  root.querySelectorAll(".youtube-thumbnail-image[data-youtube-fallback]").forEach((image) => {
+    if (image.dataset.fallbackBound) return;
+    image.dataset.fallbackBound = "true";
+    image.addEventListener("error", () => {
+      if (!image.dataset.fallbackTried) {
+        image.dataset.fallbackTried = "true";
+        image.src = image.dataset.youtubeFallback;
+      } else {
+        image.closest(".youtube-thumbnail-link")?.remove();
+      }
+    });
+  });
+}
+
 function breadcrumbs(items) {
   return `
     <nav class="breadcrumbs" aria-label="現在位置">
@@ -1077,7 +1122,7 @@ function entryPage(id) {
         <div><dt>交差点名</dt><dd>${intersectionText(entry)}</dd></div>
         <div><dt>住所</dt><dd>${entry.address || "未入力"}</dd></div>
         <div><dt>Google Map</dt><dd>${entry.map ? `<a href="${entry.map}" target="_blank" rel="noreferrer">地図を開く</a>` : "未入力"}</dd></div>
-        <div><dt>動画</dt><dd>${entry.video ? `<a href="${entry.video}" target="_blank" rel="noreferrer">動画を開く</a>` : "未入力"}</dd></div>
+        <div><dt>動画</dt><dd>${entry.video ? videoLinkMarkup(entry.video, entry.title) : "未入力"}</dd></div>
       </dl>
       <section>
         <h2>解説</h2>
@@ -1090,6 +1135,7 @@ function entryPage(id) {
     ${relatedSignalSection("同じ都道府県の別の信号機", samePref)}
     ${relatedSignalSection("同じカテゴリの別の信号機", sameCategory)}
   `;
+  bindYoutubeThumbnails(app);
   bindZoomableImages();
 }
 
@@ -1205,10 +1251,11 @@ function signEntryPage(id) {
     <article class="public-detail">
       ${entry.coverImage ? `<div class="public-cover">${zoomButton(entry.coverImage, `${entry.title || "道路標識"}（代表写真）`, `<img src="${entry.coverImage}" alt="">`)}</div>` : ""}
       ${(entry.photos || []).length ? `<section><h2>写真</h2><div class="detail-photo-grid">${entry.photos.map((photo) => `<figure>${zoomButton(photo.image, photo.name || "写真", `<img src="${photo.image}" alt="">`)}<figcaption><strong>${photo.name || "写真"}</strong>${photo.caption ? `<span>${photo.caption}</span>` : ""}</figcaption></figure>`).join("")}</div></section>` : ""}
-      <dl><div><dt>都道府県</dt><dd>${entry.prefecture || entry.pref || "未入力"}</dd></div><div><dt>法令上の種別・番号</dt><dd>${entry.legalClass ? `${entry.legalClass} / ${entry.legalNumber} ${entry.legalName || ""}` : "法定外・未選択"}</dd></div><div><dt>掲載分類</dt><dd>${categoryNames.join("、") || "未設定"}</dd></div><div><dt>地域</dt><dd>${entry.area || "未入力"}</dd></div><div><dt>メーカー</dt><dd>${entry.maker || "未入力"}</dd></div><div><dt>住所</dt><dd>${entry.address || "未入力"}</dd></div><div><dt>地図</dt><dd>${entry.map ? `<a href="${entry.map}" target="_blank" rel="noreferrer">地図を開く</a>` : "未入力"}</dd></div><div><dt>動画</dt><dd>${entry.video ? `<a href="${entry.video}" target="_blank" rel="noreferrer">動画を開く</a>` : "未入力"}</dd></div></dl>
+      <dl><div><dt>都道府県</dt><dd>${entry.prefecture || entry.pref || "未入力"}</dd></div><div><dt>法令上の種別・番号</dt><dd>${entry.legalClass ? `${entry.legalClass} / ${entry.legalNumber} ${entry.legalName || ""}` : "法定外・未選択"}</dd></div><div><dt>掲載分類</dt><dd>${categoryNames.join("、") || "未設定"}</dd></div><div><dt>地域</dt><dd>${entry.area || "未入力"}</dd></div><div><dt>メーカー</dt><dd>${entry.maker || "未入力"}</dd></div><div><dt>住所</dt><dd>${entry.address || "未入力"}</dd></div><div><dt>地図</dt><dd>${entry.map ? `<a href="${entry.map}" target="_blank" rel="noreferrer">地図を開く</a>` : "未入力"}</dd></div><div><dt>動画</dt><dd>${entry.video ? videoLinkMarkup(entry.video, entry.title) : "未入力"}</dd></div></dl>
       <section><h2>解説</h2><p>${entry.body || "解説はありません。"}</p></section>
     </article>
     <nav class="signal-page-navigation signal-page-navigation-single" aria-label="ページ移動">${signalNavItem("標識一覧へ戻る", "left", "#signs")}</nav>`;
+  bindYoutubeThumbnails(app);
   bindZoomableImages();
 }
 

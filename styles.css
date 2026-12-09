@@ -3479,3 +3479,38 @@ time {
 }
 
 .card-title-viewport { border: 0 !important; border-radius: 0 !important; }
+
+.youtube-thumbnail-link {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  line-height: 0;
+}
+
+.youtube-thumbnail-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+.youtube-play-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 52px;
+  height: 38px;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border-radius: 9px;
+  background: rgb(0 0 0 / 68%);
+  color: #fff;
+  font-size: 19px;
+  line-height: 1;
+  pointer-events: none;
+}
